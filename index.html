@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PCI DSS Intern Walkthrough — Week 4 · Access Control & Monitoring (30 min)</title>
+<style>
+:root{--red:#EB001B;--navy:#1A1A2E;--blue:#1A3A5C;--gold:#FFCB05;--green:#16A34A;--purple:#7C3AED;--orange:#D97706;--teal:#0D9488;--light:#F4F6FB;--white:#fff;--gray:#6B7280;--border:#E5E7EB;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--light);color:#222;min-height:100vh;}
+.shell{display:flex;flex-direction:column;min-height:100vh;}
+.topbar{background:var(--navy);padding:0 24px;height:54px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;position:sticky;top:0;}
+.brand{color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;}
+.brand-tag{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;}
+.top-right{display:flex;align-items:center;gap:10px;}
+.timer-badge{background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);font-size:12px;font-weight:700;padding:4px 12px;border-radius:20px;}
+.gloss-btn{background:var(--gold);color:var(--navy);font-size:11px;font-weight:800;padding:5px 13px;border-radius:20px;cursor:pointer;border:none;transition:.2s;}
+.gloss-btn:hover{background:#e6b800;}
+.top-prog{display:flex;align-items:center;gap:7px;}
+.top-prog-label{color:rgba(255,255,255,.55);font-size:11px;}
+.top-track{width:110px;height:6px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;}
+.top-fill{height:100%;background:var(--gold);border-radius:6px;transition:width .5s;}
+.top-pct{color:rgba(255,255,255,.85);font-size:12px;font-weight:700;}
+.steps-bar{background:var(--blue);padding:9px 24px;display:flex;gap:0;overflow-x:auto;flex-shrink:0;}
+.step-item{display:flex;align-items:center;gap:0;flex-shrink:0;}
+.step-dot{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:rgba(255,255,255,.35);transition:.3s;}
+.step-dot.active{background:var(--gold);border-color:var(--gold);color:var(--navy);}
+.step-dot.done{background:var(--green);border-color:var(--green);color:#fff;}
+.step-label{font-size:11px;color:rgba(255,255,255,.4);margin:0 8px;font-weight:600;white-space:nowrap;transition:.3s;}
+.step-label.active{color:#fff;}.step-label.done{color:rgba(255,255,255,.65);}
+.step-sep{color:rgba(255,255,255,.2);font-size:12px;margin:0 2px;}
+.gloss-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;}
+.gloss-overlay.open{display:block;}
+.gloss-panel{position:fixed;top:0;right:-420px;width:400px;max-width:95vw;height:100vh;background:#fff;z-index:201;transition:right .3s ease;box-shadow:-4px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;}
+.gloss-panel.open{right:0;}
+.gloss-head{background:var(--navy);padding:18px 20px;display:flex;align-items:center;justify-content:space-between;}
+.gloss-head h2{color:#fff;font-size:15px;font-weight:800;}
+.gloss-close{background:rgba(255,255,255,.15);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.gloss-body{flex:1;overflow-y:auto;padding:16px;}
+.gloss-search{width:100%;padding:9px 14px;border:2px solid var(--border);border-radius:8px;font-size:13px;margin-bottom:14px;font-family:inherit;}
+.gloss-search:focus{outline:none;border-color:var(--blue);}
+.gloss-item{border-bottom:1px solid var(--border);padding:12px 0;}
+.gloss-item:last-child{border-bottom:none;}
+.gloss-abbr{font-size:15px;font-weight:800;color:var(--navy);margin-bottom:3px;}
+.gloss-full{font-size:12px;font-weight:700;color:var(--red);margin-bottom:4px;}
+.gloss-def{font-size:12.5px;color:#555;line-height:1.6;}
+.gloss-example{font-size:11.5px;color:var(--gray);font-style:italic;margin-top:4px;}
+.abbr-term{border-bottom:2px dashed var(--gold);cursor:help;position:relative;color:var(--navy);font-weight:700;}
+.abbr-tip{display:none;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:11px;padding:6px 10px;border-radius:7px;white-space:nowrap;z-index:50;font-weight:400;max-width:240px;white-space:normal;text-align:center;line-height:1.4;}
+.abbr-tip::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--navy);}
+.abbr-term:hover .abbr-tip{display:block;}
+.main{flex:1;max-width:840px;margin:0 auto;padding:26px 18px;width:100%;}
+.screen{display:none;animation:fadeIn .3s ease;}
+.screen.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.mission-card{background:#fff;border-radius:16px;box-shadow:0 4px 24px rgba(0,0,0,.08);overflow:hidden;margin-bottom:20px;position:relative;}
+.mission-header{padding:18px 22px;border-bottom:2px solid var(--light);display:flex;align-items:center;gap:12px;}
+.mission-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.icon-red{background:#fee2e2;}.icon-blue{background:#dbeafe;}.icon-purple{background:#ede9fe;}.icon-green{background:#dcfce7;}.icon-orange{background:#ffedd5;}.icon-gold{background:#fef9c3;}.icon-teal{background:#ccfbf1;}
+.mission-meta{flex:1;}
+.mission-tag{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--red);margin-bottom:3px;}
+.mission-title{font-size:17px;font-weight:800;color:var(--navy);}
+.mission-time{font-size:11px;color:var(--gray);margin-top:2px;}
+.mission-body{padding:22px;}
+.dialogue{display:flex;gap:12px;background:#F8FAFC;border-radius:12px;padding:14px 16px;margin-bottom:18px;border-left:4px solid var(--blue);}
+.avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.av-sarah{background:var(--blue);}
+.av-you{background:#dcfce7;}
+.dialogue-bubble{flex:1;}
+.dialogue-name{font-size:10px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;}
+.dialogue-text{font-size:13.5px;color:#444;line-height:1.75;}
+.dialogue-text strong{color:var(--navy);}
+.concept{background:var(--light);border-radius:12px;padding:16px 18px;margin-bottom:18px;}
+.concept-title{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;}
+.concept-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:540px){.concept-grid{grid-template-columns:1fr;}}
+.concept-item{background:#fff;border-radius:10px;padding:13px;border:2px solid var(--border);}
+.ci-icon{font-size:18px;margin-bottom:5px;}
+.ci-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:3px;}
+.ci-text{font-size:12px;color:var(--gray);line-height:1.55;}
+.fact-box{background:#fffbeb;border:2px solid #fde68a;border-radius:10px;padding:13px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:flex-start;}
+.fact-icon{font-size:20px;flex-shrink:0;}
+.fact-text{font-size:13px;color:#78350f;line-height:1.6;}
+.fact-text strong{color:#92400e;}
+.activity-bar{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.activity-label{display:inline-flex;align-items:center;gap:5px;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:4px 11px;border-radius:20px;letter-spacing:.5px;}
+.activity-num{color:var(--gray);font-size:11px;font-weight:700;}
+.activity-prompt{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:4px;}
+.activity-sub{font-size:12px;color:var(--gray);margin-bottom:14px;line-height:1.5;}
+.match-item{background:#f8fafc;border:2px solid var(--border);border-radius:11px;padding:14px;margin-bottom:14px;}
+.match-prompt{font-size:13.5px;color:var(--navy);line-height:1.55;margin-bottom:12px;padding-bottom:10px;border-bottom:1px dashed var(--border);}
+.feedback{padding:11px 14px;border-radius:9px;margin-top:11px;font-size:13px;line-height:1.55;display:none;}
+.feedback.show{display:block;animation:fadeIn .3s;}
+.feedback.good{background:#dcfce7;color:#14532d;border:1px solid #86efac;}
+.feedback.bad{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}
+.feedback.info{background:#fef3c7;color:#78350f;border:1px solid #fde68a;}
+.btn{padding:10px 24px;border-radius:9px;border:none;font-size:13.5px;font-weight:700;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:var(--red);color:#fff;}.btn-primary:hover{background:#c50017;}
+.btn-navy{background:var(--navy);color:#fff;}.btn-navy:hover{background:#2d2d4a;}
+.btn-ghost{background:#fff;border:2px solid var(--border);color:var(--navy);}.btn-ghost:hover{background:var(--light);}
+.btn-success{background:var(--green);color:#fff;}.btn-success:hover{background:#14803a;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+.divider{height:2px;background:var(--light);margin:18px 0;}
+.q-card{background:#fff;border:2px solid var(--border);border-radius:12px;padding:18px 20px;margin-bottom:12px;}
+.q-num{font-size:10px;font-weight:700;color:var(--red);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;}
+.q-text{font-size:15px;font-weight:700;color:var(--navy);line-height:1.5;margin-bottom:16px;}
+.options{display:grid;gap:8px;}
+.opt{padding:11px 16px;border-radius:9px;border:2px solid var(--border);background:#fafafa;cursor:pointer;font-size:13px;font-weight:500;color:#444;transition:.15s;display:flex;align-items:center;gap:10px;}
+.opt:hover:not(.opt-correct):not(.opt-wrong){border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.opt-letter{width:24px;height:24px;border-radius:50%;background:#e5e7eb;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+.opt.opt-correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.opt.opt-correct .opt-letter{background:var(--green);color:#fff;}
+.opt.opt-wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;}
+.opt.opt-wrong .opt-letter{background:#ef4444;color:#fff;}
+.chip-bank{display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#f8fafc;border-radius:10px;min-height:56px;margin-bottom:10px;border:2px dashed var(--border);}
+.chip{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;cursor:grab;user-select:none;transition:.15s;border:2px solid transparent;}
+.chip:hover{transform:translateY(-2px);box-shadow:0 3px 10px rgba(0,0,0,.1);}
+.chip.dragging{opacity:.3;}
+.chip.chip-correct{cursor:default!important;border-color:var(--green)!important;background:#dcfce7!important;color:#14532d!important;}
+.chip.chip-wrong{animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.zone-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px;}
+@media(max-width:540px){.zone-grid{grid-template-columns:1fr;}}
+.zone-drop{min-height:90px;border-radius:12px;padding:10px;border:2px dashed;}
+.zone-drop.dz-over{transform:scale(1.02);}
+.zone-title{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.zone-items{display:flex;flex-wrap:wrap;gap:6px;min-height:36px;}
+.match-grid{display:grid;gap:10px;margin-bottom:12px;}
+.match-row{display:grid;grid-template-columns:1fr 2fr;gap:10px;align-items:start;}
+@media(max-width:480px){.match-row{grid-template-columns:1fr;}}
+.match-left{background:#fff;border:2px solid var(--border);border-radius:9px;padding:10px 13px;font-size:13px;font-weight:700;color:var(--navy);}
+.match-options{display:flex;flex-wrap:wrap;gap:7px;}
+.match-opt{padding:7px 13px;border-radius:8px;border:2px solid var(--border);background:#fafafa;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;color:#555;}
+.match-opt:hover{border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.match-opt.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.match-opt.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+.scenario{background:#fffbeb;border:2px solid #fde68a;border-radius:12px;padding:14px 16px;margin-bottom:10px;}
+.scenario-tag{font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
+.scenario-text{font-size:13.5px;color:#333;font-weight:600;line-height:1.55;}
+.role-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+@media(max-width:460px){.role-opts{grid-template-columns:1fr;}}
+.role-btn{padding:10px 13px;border-radius:9px;border:2px solid var(--border);background:#fff;font-size:12.5px;font-weight:600;color:#444;cursor:pointer;transition:.2s;text-align:left;}
+.role-btn:hover{border-color:var(--blue);background:#eff6ff;color:var(--navy);}
+.role-btn.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.role-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px;}
+@media(max-width:500px){.pick-grid{grid-template-columns:1fr 1fr;}}
+.pick-item{background:#fff;border:2px solid var(--border);border-radius:10px;padding:12px 8px;text-align:center;cursor:pointer;transition:.2s;font-size:12px;font-weight:600;color:#444;}
+.pick-item:hover{border-color:var(--blue);background:#eff6ff;}
+.pick-item.selected{border-color:var(--blue);background:#eff6ff;color:var(--blue);}
+.pick-item.correct{border-color:var(--green)!important;background:#dcfce7!important;color:#14532d!important;}
+.pick-item.wrong{border-color:#ef4444!important;background:#fee2e2!important;color:#991b1b!important;animation:shake .3s;}
+.pick-item.missed{border-color:var(--orange)!important;background:#fffbeb!important;color:#78350f!important;}
+.pick-item .pi{font-size:20px;margin-bottom:4px;}
+.tf-question{background:#fff;border:2px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:10px;}
+.tf-text{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:12px;line-height:1.5;}
+.tf-btns{display:flex;gap:10px;}
+.tf-btn{flex:1;padding:10px;border-radius:9px;border:2px solid var(--border);background:#fafafa;font-size:13px;font-weight:700;cursor:pointer;transition:.2s;}
+.tf-btn:hover{border-color:var(--blue);background:#eff6ff;}
+.tf-btn.correct{background:#dcfce7;border-color:var(--green);color:#14532d;}
+.tf-btn.wrong{background:#fee2e2;border-color:#ef4444;color:#991b1b;animation:shake .3s;}
+.welcome-hero{background:linear-gradient(135deg,var(--navy) 0%,var(--blue) 100%);border-radius:18px;padding:40px 36px;text-align:center;color:#fff;margin-bottom:20px;}
+.welcome-hero .em{font-size:54px;margin-bottom:10px;}
+.welcome-hero h1{font-size:26px;font-weight:900;margin-bottom:8px;}
+.welcome-hero h1 span{color:var(--gold);}
+.welcome-hero p{font-size:14px;color:rgba(255,255,255,.8);max-width:520px;margin:0 auto 22px;line-height:1.7;}
+.w-stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:24px;}
+.w-stat{background:rgba(255,255,255,.1);border-radius:9px;padding:10px 18px;text-align:center;}
+.w-stat .num{font-size:22px;font-weight:900;color:var(--gold);}
+.w-stat .lbl{font-size:11px;color:rgba(255,255,255,.6);margin-top:1px;}
+.complete-wrap{text-align:center;padding:30px 16px;}
+.badge-circle{width:110px;height:110px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#f59e0b);display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 8px 28px rgba(245,158,11,.3);}
+.badge-icon{font-size:40px;}
+.score-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px;margin:0 auto 22px;}
+.score-item{background:#fff;border-radius:10px;padding:14px;border:2px solid var(--border);}
+.score-num{font-size:26px;font-weight:900;color:var(--navy);}
+.score-lbl{font-size:11px;color:var(--gray);font-weight:600;margin-top:2px;}
+.summary-list{background:#fff;border-radius:12px;padding:18px 22px;max-width:560px;margin:0 auto 22px;text-align:left;border:2px solid var(--border);}
+.summary-list h3{font-size:13px;font-weight:800;color:var(--navy);margin-bottom:12px;}
+.sum-row{display:flex;gap:9px;margin-bottom:9px;font-size:13px;color:#444;line-height:1.55;align-items:flex-start;}
+.sum-icon{font-size:15px;flex-shrink:0;margin-top:1px;}
+.side-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:200;}
+.side-overlay.open{display:block;}
+.side-panel{position:fixed;top:0;right:-110%;width:460px;max-width:95vw;height:100vh;background:#fff;z-index:201;transition:right .3s ease;box-shadow:-4px 0 30px rgba(0,0,0,.15);display:flex;flex-direction:column;}
+.side-panel.open{right:0;}
+.side-head{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #e5e7eb;}
+.side-head h2{font-size:15px;font-weight:800;color:#fff;}
+.side-close{background:rgba(255,255,255,.18);border:none;color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.side-body{flex:1;overflow-y:auto;padding:16px;}
+.hw-dtab{flex:1;padding:10px 4px;font-size:11px;font-weight:700;text-align:center;cursor:pointer;border:none;background:transparent;color:#92400e;border-bottom:3px solid transparent;margin-bottom:-2px;transition:.15s;white-space:nowrap;}
+.hw-dtab.active{color:#D97706;border-bottom-color:#D97706;background:rgba(217,119,6,.07);}
+.hw-dtab:hover:not(.active){background:rgba(217,119,6,.05);color:#D97706;}
+.top-btn{font-size:11px;font-weight:800;padding:5px 11px;border-radius:20px;cursor:pointer;border:none;transition:.2s;white-space:nowrap;}
+.btn-gold{background:var(--gold);color:var(--navy);}.btn-gold:hover{background:#e6b800;}
+.btn-purple{background:#7C3AED;color:#fff;}.btn-purple:hover{background:#6d28d9;}
+.btn-orange{background:#D97706;color:#fff;}.btn-orange:hover{background:#b45309;}
+.role-row{display:flex;gap:8px;padding:8px 10px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:6px;align-items:flex-start;}
+.role-icon{font-size:16px;flex-shrink:0;margin-top:1px;}
+.role-name{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:2px;}
+.role-desc{font-size:11.5px;color:#6b7280;line-height:1.5;}
+.role-badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:12px;margin-left:auto;flex-shrink:0;margin-top:2px;}
+.badge-low{background:#dcfce7;color:#14532d;}
+.badge-med{background:#fef9c3;color:#854d0e;}
+.badge-high{background:#fee2e2;color:#991b1b;}
+.badge-iso{background:#ede9fe;color:#5b21b6;}
+.acc-item{background:#fff;border:2px solid var(--border);border-radius:10px;margin-bottom:8px;overflow:hidden;}
+.acc-head{padding:11px 14px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--navy);background:#fafafa;}
+.acc-head:hover{background:#f1f5f9;}
+.acc-head .acc-arrow{font-size:11px;color:var(--gray);transition:.2s;}
+.acc-item.open .acc-arrow{transform:rotate(90deg);}
+.acc-body{display:none;padding:12px 14px;font-size:12px;color:#444;line-height:1.65;border-top:1px solid var(--border);background:#fff;}
+.acc-item.open .acc-body{display:block;}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- GLOSSARY OVERLAY -->
+<div class="gloss-overlay" id="glossOverlay" onclick="closeGloss()"></div>
+<div class="gloss-panel" id="glossPanel">
+  <div class="gloss-head">
+    <h2>📖 Abbreviations &amp; Glossary</h2>
+    <button class="gloss-close" onclick="closeGloss()">✕</button>
+  </div>
+  <div class="gloss-body">
+    <input class="gloss-search" placeholder="Search abbreviations..." oninput="filterGloss(this.value)" id="glossSearch">
+    <div id="glossList"></div>
+  </div>
+</div>
+
+<!-- ARCHITECTURE PANEL -->
+<div class="side-overlay" id="archOverlay" onclick="closeArchPanel()"></div>
+<div class="side-panel" id="archPanel">
+  <div class="side-head" style="background:#7C3AED;">
+    <h2>🏛️ Identity &amp; Logging Architecture</h2>
+    <button class="side-close" onclick="closeArchPanel()">✕</button>
+  </div>
+  <div class="side-body" id="archPanelBody">
+    <p style="font-size:12px;color:#6b7280;margin-bottom:12px;line-height:1.6;">The 10 RBAC roles, the MFA enforcement points, and the SIEM log pipeline that protect the CDE. Click a section to expand.</p>
+    <div id="archAccordion"></div>
+  </div>
+</div>
+
+<!-- HOMEWORK PANEL -->
+<div class="side-overlay" id="hwOverlay" onclick="closeHwPanel()"></div>
+<div class="side-panel" id="hwPanel">
+  <div class="side-head" style="background:#D97706;">
+    <h2>📝 Week 4 Homework Guide</h2>
+    <button class="side-close" onclick="closeHwPanel()">✕</button>
+  </div>
+  <div class="side-body" style="padding:0;display:flex;flex-direction:column;">
+    <div style="display:flex;border-bottom:2px solid #fed7aa;background:#fff7ed;flex-shrink:0;">
+      <button class="hw-dtab active" id="htab1" onclick="showHwTab('hw1',this)">📌 Deliverable 1</button>
+      <button class="hw-dtab" id="htab2" onclick="showHwTab('hw2',this)">🔐 Deliverable 2</button>
+      <button class="hw-dtab" id="htab3" onclick="showHwTab('hw3',this)">📡 Deliverable 3</button>
+    </div>
+    <div style="padding:16px;overflow-y:auto;flex:1;">
+
+    <!-- D1: ACCESS CONTROL MATRIX -->
+    <div id="hw1">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 1</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">Access Control Matrix (RBAC)</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px;">Define who can do what across the CDE. Least privilege, separation of duties, default deny.</p>
+
+      <div style="background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:11px 14px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:8px;">🎯 The 4 Guiding Principles</div>
+        <div style="font-size:11.5px;color:#1e3a8a;line-height:1.7;">
+          <strong>Least Privilege</strong> — minimum permissions required, nothing more<br>
+          <strong>Separation of Duties</strong> — no single role builds, deploys, AND audits<br>
+          <strong>Need-to-Know</strong> — plaintext PAN never accessible; masked or tokenized only<br>
+          <strong>Default Deny</strong> — everything not explicitly granted is denied
+        </div>
+      </div>
+
+      <div style="background:#fef2f2;border:2px solid #fecaca;border-radius:10px;padding:11px 14px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#991b1b;margin-bottom:8px;">🔥 The 10 Roles &amp; Their Hard Limits</div>
+        <div style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#7f1d1d;line-height:1.5;">
+          <div><strong>Network Operations</strong> — R/W on network gear · NO access to CHD, tokens, or keys</div>
+          <div><strong>Tokenization Engineer</strong> — uses keys via HSM · CANNOT export keys, NO console detok</div>
+          <div><strong>Key Custodian</strong> — R/W on keys under dual-control · NO data access</div>
+          <div><strong>Vault DBA</strong> — admin on vault DB · detok feature DISABLED at role level</div>
+          <div><strong>Developer</strong> — synthetic data only · NO path to production CHD</div>
+          <div><strong>Compliance &amp; Audit</strong> — read-only on configs &amp; metadata · NO plaintext CHD</div>
+          <div><strong>SOC Analyst</strong> — R/W on SIEM · read-only elsewhere · NO modification rights</div>
+          <div><strong>Help Desk</strong> — masked PAN only (first 6 / last 4) · NEVER full PAN</div>
+          <div><strong>Executive</strong> — aggregated dashboards only · NO operational CDE access</div>
+          <div><strong>Vendor / 3rd Party</strong> — JIT, time-bound, MFA + session recording</div>
+        </div>
+      </div>
+      <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;font-size:12px;color:#14532d;line-height:1.6;">📌 <strong>Submit:</strong> Matrix with each role × system (CDE Network, Token Vault, HSM/KMS, SIEM, API/Admin) with permission level (R/W, Read, None, Limited, Time-bound) and a justification column. Add a quarterly review schedule.</div>
+    </div>
+
+    <!-- D2: MFA IMPLEMENTATION PLAN -->
+    <div id="hw2" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 2</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">MFA Implementation Plan</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:12px;">Phishing-resistant MFA for every human and machine identity touching the CDE.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+        <div style="border:2px solid #93c5fd;border-radius:10px;overflow:hidden;"><div style="background:#1A3A5C;padding:8px 12px;color:#fff;font-size:12px;font-weight:800;">🔑 Acceptable Factors (in order of preference)</div><div style="padding:8px 12px;font-size:11.5px;color:#1e3a8a;background:#eff6ff;line-height:1.7;"><strong>1.</strong> FIDO2 / WebAuthn hardware keys (preferred for admins)<br><strong>2.</strong> Platform authenticators on managed devices (Touch ID, Windows Hello)<br><strong>3.</strong> Push-based authenticators with number matching<br><strong>4.</strong> TOTP codes (fallback only)<br><strong>❌ DISALLOWED:</strong> SMS, email, voice OTP</div></div>
+        <div style="border:2px solid #c4b5fd;border-radius:10px;overflow:hidden;"><div style="background:#7C3AED;padding:8px 12px;color:#fff;font-size:12px;font-weight:800;">🎯 Enforcement Scope</div><div style="padding:8px 12px;font-size:11.5px;color:#4c1d95;background:#f5f3ff;line-height:1.6;">All admins · network engineers · tokenization API operators · remote access (VPN/ZTNA) · cloud consoles · break-glass accounts</div></div>
+        <div style="border:2px solid #fdba74;border-radius:10px;overflow:hidden;"><div style="background:#D97706;padding:8px 12px;color:#fff;font-size:12px;font-weight:800;">📅 5-Phase Rollout (8 weeks)</div><div style="padding:8px 12px;font-size:11.5px;color:#7c2d12;background:#fff7ed;line-height:1.6;"><strong>P1 Discovery</strong> — inventory accounts<br><strong>P2 Pilot</strong> — security team + small admin set<br><strong>P3 Enforce</strong> — all admins, block legacy auth<br><strong>P4 Harden</strong> — FIDO2 + Conditional Access<br><strong>P5 Continuous</strong> — monthly exception review</div></div>
+        <div style="border:2px solid #86efac;border-radius:10px;overflow:hidden;"><div style="background:#16A34A;padding:8px 12px;color:#fff;font-size:12px;font-weight:800;">🚨 Break-Glass Handling</div><div style="padding:8px 12px;font-size:11.5px;color:#14532d;background:#f0fdf4;line-height:1.6;">Vaulted in PAM · sealed hardware token · dual approval · auto-page SOC/CISO · session recorded · password rotated on check-in · quarterly fire drills</div></div>
+      </div>
+      <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;font-size:12px;color:#14532d;line-height:1.6;">📌 <strong>Submit:</strong> Plan with scope, factors hierarchy, enforcement matrix per access scope, 5-phase rollout timeline, and break-glass / exception procedures. Map every section to PCI DSS v4.0 Req 8.</div>
+    </div>
+
+    <!-- D3: LOG REVIEW & MONITORING PROCEDURE -->
+    <div id="hw3" style="display:none">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <span style="background:var(--red);color:#fff;font-size:10px;font-weight:800;padding:3px 10px;border-radius:12px;">DELIVERABLE 3</span>
+        <span style="font-size:14px;font-weight:800;color:var(--navy);">Log Review &amp; Monitoring Procedure</span>
+      </div>
+      <p style="font-size:12px;color:#6b7280;margin-bottom:10px;">Centralized SIEM, daily review, detection use cases. PCI DSS Req 10.</p>
+      <div style="background:#fef2f2;border:2px solid #fecaca;border-radius:10px;padding:11px 14px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#991b1b;margin-bottom:8px;">📡 7 Event Categories Forwarded to SIEM</div>
+        <div style="display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:#7f1d1d;line-height:1.5;">
+          <div><strong>API Requests</strong> — tokenize/detok calls, caller ID, source IP, response code</div>
+          <div><strong>Authentication</strong> — logins, MFA prompts, lockouts, password resets</div>
+          <div><strong>Authorization</strong> — role/group changes, sudo, IAM policy edits</div>
+          <div><strong>Cryptographic Key Usage</strong> — creation, rotation, deletion, export attempts</div>
+          <div><strong>Token Vault Activity</strong> — vault reads/writes, schema changes, bulk queries</div>
+          <div><strong>Network / CDE</strong> — firewall denies, IDS/IPS, segmentation violations</div>
+          <div><strong>System &amp; Endpoint</strong> — audit log clears, FIM changes, EDR detections</div>
+        </div>
+      </div>
+      <div style="background:#eff6ff;border:2px solid #bfdbfe;border-radius:10px;padding:11px 14px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#1e40af;margin-bottom:8px;">📋 Daily Review Workflow (8 Steps)</div>
+        <div style="font-size:11.5px;color:#1e3a8a;line-height:1.6;">1. Confirm log ingestion health → 2. Triage alerts by severity → 3. Review failed auth + privileged logons → 4. Inspect tokenize/detok volumes vs baseline → 5. Inspect crypto key operations → 6. Review denied firewall + IDS alerts → 7. Confirm no audit-log clear or FIM violations → 8. Record review in daily log</div>
+      </div>
+      <div style="background:#fffbeb;border:2px solid #fde68a;border-radius:10px;padding:11px 14px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#854d0e;margin-bottom:8px;">🎯 3 Detection Categories</div>
+        <div style="font-size:11.5px;color:#78350f;line-height:1.6;"><strong>Unauthorized Access</strong> — out-of-hours logon, geo violations, service-account interactive use<br><strong>Anomalous Traffic</strong> — egress to non-allowlisted destinations, API spikes, DNS tunneling<br><strong>Token Misuse</strong> — first-time detok caller, bulk detok above threshold, baseline drift</div>
+      </div>
+      <div style="background:#f0fdf4;border:2px solid #86efac;border-radius:9px;padding:10px 13px;font-size:12px;color:#14532d;line-height:1.6;">📌 <strong>Submit:</strong> Procedure with SIEM architecture, log source inventory, retention (12mo online, 12mo cold), 8-step daily workflow, detection use cases, and incident-response handoff. Map to PCI DSS v4.0 Req 10.</div>
+    </div>
+
+    </div><!-- /scroll area -->
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand">🛡️ PCI DSS Intern Walkthrough <span class="brand-tag">WEEK 4 · ACCESS &amp; MONITORING</span></div>
+  <div class="top-right">
+    <button class="top-btn btn-purple" onclick="openArchPanel()">🏛️ Architecture</button>
+    <button class="top-btn btn-orange" onclick="openHwPanel()">📝 Homework</button>
+    <button class="top-btn btn-gold" onclick="openGloss()">📖 Glossary</button>
+    <div class="timer-badge">⏱ <span id="timerDisplay">0:00</span></div>
+    <div class="top-prog">
+      <span class="top-prog-label">Progress</span>
+      <div class="top-track"><div class="top-fill" id="topFill" style="width:0%"></div></div>
+      <span class="top-pct" id="topPct">0%</span>
+    </div>
+  </div>
+</div>
+<!-- STEPS BAR -->
+<div class="steps-bar">
+  <div class="step-item"><div class="step-dot active" id="sd0">1</div><div class="step-label active" id="sl0">Intro</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd1">2</div><div class="step-label" id="sl1">RBAC</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd2">3</div><div class="step-label" id="sl2">Roles</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd3">4</div><div class="step-label" id="sl3">MFA</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd4">5</div><div class="step-label" id="sl4">SIEM</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd5">6</div><div class="step-label" id="sl5">Detect</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd6">7</div><div class="step-label" id="sl6">Quiz</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd7">8</div><div class="step-label" id="sl7">PCI Map</div></div>
+  <div class="step-sep">›</div>
+  <div class="step-item"><div class="step-dot" id="sd8">🏆</div><div class="step-label" id="sl8">Done</div></div>
+</div>
+
+<div class="main">
+
+<!-- SCREEN 0: WELCOME -->
+<div class="screen active" id="screen0">
+  <div class="welcome-hero">
+    <div class="em">🛡️</div>
+    <h1>Welcome Back to <span>Week 4</span></h1>
+    <p>You built the tokenization platform last week. Now Sarah is asking the next question — <em>who</em> is allowed to touch it, <em>how</em> do they prove they're really them, and <em>how</em> do you catch them when something goes wrong? Five missions on Access Control &amp; Monitoring. Tap <strong>📖 Glossary</strong>, <strong>🏛️ Architecture</strong>, or <strong>📝 Homework</strong> any time you need a refresher.</p>
+    <div class="w-stats">
+      <div class="w-stat"><div class="num">5</div><div class="lbl">Missions</div></div>
+      <div class="w-stat"><div class="num">~30</div><div class="lbl">Minutes</div></div>
+      <div class="w-stat"><div class="num">12+</div><div class="lbl">Activities</div></div>
+      <div class="w-stat"><div class="num">25+</div><div class="lbl">Abbreviations</div></div>
+    </div>
+    <button class="btn btn-primary" style="font-size:15px;padding:13px 34px;" onclick="goScreen(1)">Start Week 4 →</button>
+  </div>
+</div>
+
+<!-- SCREEN 1: WHY ACCESS CONTROL — RBAC PRINCIPLES -->
+<div class="screen" id="screen1">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-red">🔑</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 1 of 5 · ~5 min</div>
+        <div class="mission-title">Why Access Control? — RBAC Principles</div>
+        <div class="mission-time">Least privilege, separation of duties, need-to-know, default deny</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah — Your Manager</div><div class="dialogue-text">"Last week you learned the <em>what</em> — how a <span class="abbr-term">PAN<span class="abbr-tip">Primary Account Number — the real card number.</span></span> becomes a token. This week we focus on the <em>who</em>. Even the most beautifully tokenized vault is one over-privileged engineer away from a breach. The discipline that prevents that is <strong><span class='abbr-term'>RBAC<span class='abbr-tip'>Role-Based Access Control — permissions granted to roles, not individuals.</span></span></strong> — Role-Based Access Control. Today you'll learn the four principles that govern every access decision we make. Think of it as the rule-set every other control hangs off."</div></div></div>
+      <div class="concept">
+        <div class="concept-title">📖 Core Concept — The 4 Principles of Access Control</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🎯</div><div class="ci-title">Least Privilege</div><div class="ci-text">Each role gets the <strong>minimum permissions</strong> required to do the job. Nothing extra "just in case." If a role doesn't need to read PANs, it doesn't get to read PANs. Period.</div></div>
+          <div class="concept-item"><div class="ci-icon">⚖️</div><div class="ci-title">Separation of Duties</div><div class="ci-text">No single role can <strong>build, deploy, AND audit</strong> a change. Devs don't push to prod alone. Auditors don't write configs. The person reviewing the logs isn't the one generating them.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔍</div><div class="ci-title">Need-to-Know</div><div class="ci-text">Plaintext PAN is <strong>never accessible</strong>. Anywhere CHD is exposed, it's masked (first-6 / last-4) or tokenized. If a help-desk agent sees "•••• •••• •••• 0034" — that's intentional.</div></div>
+          <div class="concept-item"><div class="ci-icon">🚫</div><div class="ci-title">Default Deny</div><div class="ci-text">Everything <strong>not explicitly granted</strong> is denied. New roles inherit no permissions. New systems inherit no access. Approvals are positive ("allow X") — never negative ("deny everyone else").</div></div>
+        </div>
+      </div>
+      <div class="concept">
+        <div class="concept-title">🔄 What Reviews Look Like</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">📅</div><div class="ci-title">Quarterly Access Review</div><div class="ci-text">Every 90 days, role owners re-attest who still needs each permission. Anyone who's transferred or left automatically loses access at the IdP level — but quarterly review catches edge cases.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔥</div><div class="ci-title">Monthly Privileged Review</div><div class="ci-text">Admin and crypto roles are reviewed every 30 days. Higher blast radius = tighter cadence. PCI DSS Req. 7.2 demands documented justification on every privileged grant.</div></div>
+          <div class="concept-item"><div class="ci-icon">🏃</div><div class="ci-title">Termination = Same Day</div><div class="ci-text">Departures and transfers trigger automated deprovisioning through the IdP. No grace period. The HR system feeds the IdP, the IdP cuts access, and any local accounts get rotated within 24 hours.</div></div>
+          <div class="concept-item"><div class="ci-icon">📋</div><div class="ci-title">Documented Justification</div><div class="ci-text">Every privileged role has a written purpose. "Why does this role exist? What does the holder do? What systems can they touch?" Without that doc, the QSA flags it.</div></div>
+        </div>
+      </div>
+      <div class="fact-box"><div class="fact-icon">⚠️</div><div class="fact-text"><strong>The Verizon DBIR consistently shows credential abuse as the #1 path into a breach.</strong> Not zero-days. Not exotic malware. Stolen or over-privileged credentials. RBAC done well isn't paperwork — it's the single highest-leverage control we own.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 1a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Which principle is being violated?</div>
+      <div class="activity-sub">Read each scenario and pick the principle that's being broken. Each scenario unlocks the next.</div>
+      <div id="princContainer"></div>
+
+      <div id="princ1b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 1b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">True or False — RBAC fundamentals</div>
+        <div class="activity-sub">Click True or False. The wrong answer reveals the right one.</div>
+        <div id="tfRbacContainer"></div>
+        <div class="feedback" id="tfRbacFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s1next" style="display:none" onclick="goScreen(2)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 2: THE 10 ROLES -->
+<div class="screen" id="screen2">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-blue">👥</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 2 of 5 · ~6 min</div>
+        <div class="mission-title">The Access Control Matrix</div>
+        <div class="mission-time">10 roles · 5 systems · what each can touch</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Now let's get concrete. We have ten distinct roles that interact with the <span class='abbr-term'>CDE<span class='abbr-tip'>Cardholder Data Environment — every system that stores, processes, or transmits CHD.</span></span> in some way — from network engineers who never touch a PAN, to fraud-ops analysts who can detokenize a single card with step-up MFA. Each role lives in the matrix. The columns are systems. The cells are permission levels. The justification column is where the QSA spends most of their time."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">👥 The 10 Roles &amp; Their Hard Limits</div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="role-row"><div class="role-icon">🌐</div><div style="flex:1"><div class="role-name">Network Operations Engineer</div><div class="role-desc">Manages firewalls, segmentation, routing for the CDE. <strong>Never</strong> touches CHD, tokens, or keys. Read-only on SIEM.</div></div><div class="role-badge badge-low">LOW BLAST</div></div>
+          <div class="role-row"><div class="role-icon">⚙️</div><div style="flex:1"><div class="role-name">Tokenization Engineer</div><div class="role-desc">Develops &amp; operates the tokenization service. Uses keys via HSM but <strong>cannot export</strong> them. Detok function disabled at console level.</div></div><div class="role-badge badge-med">MED BLAST</div></div>
+          <div class="role-row"><div class="role-icon">🗝️</div><div style="flex:1"><div class="role-name">Cryptographic Key Custodian</div><div class="role-desc">Performs key ceremonies under <strong>dual-control / split knowledge</strong> per PCI DSS Req. 3.6. No data access — only keys.</div></div><div class="role-badge badge-iso">ISOLATED</div></div>
+          <div class="role-row"><div class="role-icon">🗃️</div><div style="flex:1"><div class="role-name">Vault DBA</div><div class="role-desc">Maintains vault PostgreSQL cluster. The detok stored procedure is <strong>disabled at the role level</strong>. Cannot read plaintext.</div></div><div class="role-badge badge-med">MED BLAST</div></div>
+          <div class="role-row"><div class="role-icon">💻</div><div style="flex:1"><div class="role-name">Application Developer</div><div class="role-desc">Works only in non-prod with synthetic data. <strong>No path to production CHD.</strong> Code review and CAB gates every deploy.</div></div><div class="role-badge badge-low">LOW BLAST</div></div>
+          <div class="role-row"><div class="role-icon">📋</div><div style="flex:1"><div class="role-name">Compliance &amp; Audit Team</div><div class="role-desc">Read-only on configurations, logs, metadata. <strong>Cannot modify</strong> rules, keys, or data. Independent of operations team.</div></div><div class="role-badge badge-low">READ-ONLY</div></div>
+          <div class="role-row"><div class="role-icon">🛡️</div><div style="flex:1"><div class="role-name">SOC / Security Analyst</div><div class="role-desc">Investigates alerts, runs SIEM queries, kicks off SOAR runbooks. Read-most-things, write-only-on-SIEM.</div></div><div class="role-badge badge-med">MED BLAST</div></div>
+          <div class="role-row"><div class="role-icon">📞</div><div style="flex:1"><div class="role-name">Help Desk / Customer Support</div><div class="role-desc">May see <strong>only masked PAN</strong> (first 6 / last 4) per PCI DSS Req. 3.4. Never the full number, encrypted or not.</div></div><div class="role-badge badge-low">LOW BLAST</div></div>
+          <div class="role-row"><div class="role-icon">📊</div><div style="flex:1"><div class="role-name">Executive / Business User</div><div class="role-desc">Aggregated KPIs only — dashboards, not raw queries. <strong>No operational access</strong> to CDE systems.</div></div><div class="role-badge badge-low">LOW BLAST</div></div>
+          <div class="role-row"><div class="role-icon">🤝</div><div style="flex:1"><div class="role-name">Third-Party / Vendor</div><div class="role-desc"><span class='abbr-term'>JIT<span class='abbr-tip'>Just-In-Time access — granted only when needed, expires automatically.</span></span> + MFA + session recording. Access auto-revokes when work order closes.</div></div><div class="role-badge badge-high">HIGH RISK</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">🔍</div><div class="fact-text"><strong>The "no detokenization in console" rule</strong> is one of the most important design decisions in the matrix. Tokenization engineers can call the detok API programmatically (with audit), but they cannot click a button to reveal a PAN. That single boundary stops the most common insider-misuse pattern.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 2a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Drag each role to its access level on the Token Vault</div>
+      <div class="activity-sub">Some roles get full access, some read-only, some none at all. Place them where they belong.</div>
+      <div class="chip-bank" id="roleBank"></div>
+      <div class="zone-grid">
+        <div class="zone-drop" id="dz-rw" style="border-color:#ef4444;background:#fef2f2;" ondragover="event.preventDefault();this.classList.add('dz-over');" ondragleave="this.classList.remove('dz-over');" ondrop="dropRole(event,'rw')"><div class="zone-title" style="color:#991b1b;">🔴 R/W Access</div><div class="zone-items" id="di-rw"></div></div>
+        <div class="zone-drop" id="dz-read" style="border-color:#f59e0b;background:#fffbeb;" ondragover="event.preventDefault();this.classList.add('dz-over');" ondragleave="this.classList.remove('dz-over');" ondrop="dropRole(event,'read')"><div class="zone-title" style="color:#92400e;">🟡 Read-Only</div><div class="zone-items" id="di-read"></div></div>
+        <div class="zone-drop" id="dz-none" style="border-color:#16a34a;background:#f0fdf4;grid-column:span 2;" ondragover="event.preventDefault();this.classList.add('dz-over');" ondragleave="this.classList.remove('dz-over');" ondrop="dropRole(event,'none')"><div class="zone-title" style="color:#14532d;">🟢 No Access (Default Deny)</div><div class="zone-items" id="di-none"></div></div>
+      </div>
+      <div class="feedback" id="roleFb"></div>
+
+      <div id="role2b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 2b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Who should perform this action?</div>
+        <div class="activity-sub">Pick the role that owns each task. Wrong answers trigger separation-of-duties violations.</div>
+        <div id="whoContainer"></div>
+        <div class="feedback" id="whoFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s2next" style="display:none" onclick="goScreen(3)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 3: MFA -->
+<div class="screen" id="screen3">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-purple">🔐</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 3 of 5 · ~6 min</div>
+        <div class="mission-title">MFA — The Second Lock</div>
+        <div class="mission-time">Phishing-resistant factors, enforcement scope, step-up auth</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Passwords get phished, leaked, and reused. Even strong ones. The defense is <strong><span class='abbr-term'>MFA<span class='abbr-tip'>Multi-Factor Authentication — requires two or more independent factors to authenticate.</span></span></strong> — but not all MFA is created equal. <span class='abbr-term'>SMS<span class='abbr-tip'>Short Message Service — text-message OTP. Vulnerable to SIM-swap.</span></span> OTP can be SIM-swapped. Push fatigue is a real attack. PCI DSS v4.0 specifically calls for <strong>phishing-resistant</strong> factors on privileged access. Your job today: understand the factor hierarchy, the enforcement scope, and the rollout plan."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">🧬 The Three Factor Categories</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🧠</div><div class="ci-title">Something You Know</div><div class="ci-text"><strong>Password, PIN, passphrase.</strong> Cheap, universal — and the easiest factor to phish, leak, reuse, or guess. Always combined with another factor.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔑</div><div class="ci-title">Something You Have</div><div class="ci-text"><strong>FIDO2 security key, authenticator app, smart card.</strong> Possession-based. Phishing-resistant when bound to the origin (FIDO2/WebAuthn).</div></div>
+          <div class="concept-item"><div class="ci-icon">👁️</div><div class="ci-title">Something You Are</div><div class="ci-text"><strong>Fingerprint, face, retina.</strong> Biometrics. Useful as a local unlock for a possession factor — never as a single factor.</div></div>
+          <div class="concept-item"><div class="ci-icon">📍</div><div class="ci-title">"Bonus" — Where You Are</div><div class="ci-text"><strong>IP, geo, device posture.</strong> Not a real second factor on its own, but used by Conditional Access to step-up or block based on context.</div></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">📊 Factor Hierarchy — Best to Worst</div>
+        <div class="concept-grid">
+          <div class="concept-item" style="border-color:#16a34a;background:#f0fdf4;"><div class="ci-icon">🥇</div><div class="ci-title" style="color:#14532d">FIDO2 / WebAuthn Hardware Keys</div><div class="ci-text"><strong>Phishing-resistant by design.</strong> The key signs a challenge bound to the origin domain — a fake site can't even ask the right question. Required for all admins.</div></div>
+          <div class="concept-item" style="border-color:#16a34a;background:#f0fdf4;"><div class="ci-icon">🥈</div><div class="ci-title" style="color:#14532d">Platform Authenticators</div><div class="ci-text"><strong>Touch ID / Windows Hello on managed devices.</strong> Same FIDO2 protocol, but the key lives in a TPM tied to the device. Acceptable for admins on managed hardware.</div></div>
+          <div class="concept-item" style="border-color:#f59e0b;background:#fffbeb;"><div class="ci-icon">🥉</div><div class="ci-title" style="color:#92400e">Push w/ Number Matching</div><div class="ci-text"><strong>Defeats push fatigue.</strong> User must type a number shown on the screen into the app — not just tap "Approve". Acceptable for general workforce.</div></div>
+          <div class="concept-item" style="border-color:#f59e0b;background:#fffbeb;"><div class="ci-icon">⏱️</div><div class="ci-title" style="color:#92400e"><span class="abbr-term">TOTP<span class="abbr-tip">Time-based One-Time Password — RFC 6238. 30-second rotating code.</span></span> One-Time Codes</div><div class="ci-text"><strong>Fallback only.</strong> Codes can be phished in real time on a fake login page. Useful when there's no other option, but not for privileged access.</div></div>
+          <div class="concept-item" style="border-color:#ef4444;background:#fef2f2;grid-column:span 2;"><div class="ci-icon">❌</div><div class="ci-title" style="color:#991b1b">DISALLOWED — SMS / Email / Voice OTP</div><div class="ci-text">SIM-swap attacks, SS7 interception, mailbox compromise. <strong>Explicitly banned for any privileged or CDE access.</strong> NIST SP 800-63B has been deprecating SMS as a factor for years; PCI DSS v4.0 follows suit.</div></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">🎯 In-Scope Populations (Everyone in This List Gets MFA)</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">👨‍💼</div><div class="ci-title">Administrators</div><div class="ci-text">Every admin of every CDE system — OS, DB, application, hypervisor, container platform, KMS, HSM, SIEM. PCI DSS Req. 8.4.1.</div></div>
+          <div class="concept-item"><div class="ci-icon">🌐</div><div class="ci-title">Network Engineers</div><div class="ci-text">Anyone with access to firewalls, routers, switches, load balancers, jump hosts, bastions. Tied to TACACS+/RADIUS with MFA broker.</div></div>
+          <div class="concept-item"><div class="ci-icon">⚙️</div><div class="ci-title">API Management Operators</div><div class="ci-text">Anyone who can change rate limits, OAuth scopes, partner allowlists. Step-up MFA on every sensitive operation (key rotation, role change).</div></div>
+          <div class="concept-item"><div class="ci-icon">🏠</div><div class="ci-title">Remote Access (VPN / ZTNA)</div><div class="ci-text">Required for any non-console access from outside the CDE. The VPN concentrator is tied to the IdP — no separate identity store.</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">🚨</div><div class="fact-text"><strong>Step-up MFA on detokenization.</strong> Last week we said the detokenize endpoint requires <code style="background:#fde68a;padding:1px 5px;border-radius:3px;font-size:11px;">scope=detokenize:read</code> — but on the human-initiated path, scope alone isn't enough. The IdP triggers a fresh MFA challenge <em>at the moment of the call</em>. The SIEM logs the challenge ID linked to the API request. That's PCI DSS v4.0 Req. 8.3.6 in action.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 3a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Pick the acceptable MFA factors for ADMIN access</div>
+      <div class="activity-sub">Multi-select. Pick every option that meets the bar for privileged CDE access. Click <strong>Check</strong> when done.</div>
+      <div class="pick-grid" id="mfaPickGrid"></div>
+      <div class="btn-row"><button class="btn btn-navy" id="mfaCheckBtn" onclick="checkMfaPick()">Check Selection</button></div>
+      <div class="feedback" id="mfaPickFb"></div>
+      <div class="btn-row" id="mfaPickNextA" style="display:none"><button class="btn btn-success" onclick="showMfa3b()">Continue →</button></div>
+
+      <div id="mfa3b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 3b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">True or False — MFA enforcement rules</div>
+        <div class="activity-sub">Click True or False. The wrong answer reveals the right one.</div>
+        <div id="tfMfaContainer"></div>
+        <div class="feedback" id="tfMfaFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s3next" style="display:none" onclick="goScreen(4)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: SIEM / CENTRALIZED LOGGING -->
+<div class="screen" id="screen4">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-orange">📡</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 4 of 5 · ~6 min</div>
+        <div class="mission-title">Centralized Logging — The Eyes</div>
+        <div class="mission-time">7 event categories, 12-month retention, tamper-evident pipeline</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Last week you saw the <span class='abbr-term'>SIEM<span class='abbr-tip'>Security Information and Event Management — central log aggregation, correlation, and alerting platform.</span></span> as Z09 on the architecture diagram. This week we go deeper: what gets shipped to it, how it's protected from tampering, how long we keep it, and how the time-sync works. Without good logging, every other control we built is invisible. <em>Logs you don't review are not logs — they're storage costs.</em>"</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">🏗️ Centralized Logging Architecture</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🔌</div><div class="ci-title">Encrypted Forwarding</div><div class="ci-text">Every source ships logs to the SIEM over <strong>TLS 1.2+ (syslog/TLS on port 6514)</strong>. Authenticated. No plaintext over the wire, ever — same standard as Z05 → Z07.</div></div>
+          <div class="concept-item"><div class="ci-icon">🕐</div><div class="ci-title">Time Sync</div><div class="ci-text">All systems sync to <strong>authoritative NTP</strong> sources. Logs timestamped in <strong>UTC</strong> at the source. Without this, correlation across hosts is meaningless.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔒</div><div class="ci-title">Tamper-Evident</div><div class="ci-text"><strong>Write-once storage</strong> or hash-chained archives. If an attacker tampers with yesterday's logs, the chain breaks visibly. PCI DSS Req. 10.3.</div></div>
+          <div class="concept-item"><div class="ci-icon">📦</div><div class="ci-title">Retention</div><div class="ci-text"><strong>12 months online, 12 months cold storage minimum.</strong> Last 90 days must be immediately searchable per PCI DSS Req. 10.5.1.</div></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">📡 The 7 Event Categories Forwarded to the SIEM</div>
+        <div class="concept-grid">
+          <div class="concept-item"><div class="ci-icon">🌐</div><div class="ci-title" style="color:#1e40af">1. API Requests</div><div class="ci-text">Tokenize / detok calls, caller identity, source IP, response code, payload size, latency. Never the PAN.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔑</div><div class="ci-title" style="color:#7c3aed">2. Authentication</div><div class="ci-text">Successful + failed logins, MFA prompts, MFA bypass attempts, account lockouts, password resets.</div></div>
+          <div class="concept-item"><div class="ci-icon">⬆️</div><div class="ci-title" style="color:#16a34a">3. Authorization</div><div class="ci-text">Privilege escalations, role/group changes, sudo usage, IAM policy edits — anything that grants new access.</div></div>
+          <div class="concept-item"><div class="ci-icon">🗝️</div><div class="ci-title" style="color:#0d9488">4. Cryptographic Key Usage</div><div class="ci-text">Key creation, rotation, deletion, <strong>export attempts</strong>, HSM session open/close, signing &amp; decrypt operations.</div></div>
+          <div class="concept-item"><div class="ci-icon">🗃️</div><div class="ci-title" style="color:#9a3412">5. Token Vault Activity</div><div class="ci-text">Vault reads/writes, schema changes, bulk queries, error rates. Bulk reads above threshold are alerted.</div></div>
+          <div class="concept-item"><div class="ci-icon">🔥</div><div class="ci-title" style="color:#991b1b">6. Network / CDE</div><div class="ci-text">Firewall denies, IDS/IPS alerts, segmentation violations, DNS anomalies, egress to unknown destinations.</div></div>
+          <div class="concept-item" style="grid-column:span 2"><div class="ci-icon">🖥️</div><div class="ci-title" style="color:#1f2937">7. System &amp; Endpoint</div><div class="ci-text"><strong>Audit-log clears</strong> (a near-certain incident indicator), file-integrity-monitoring (FIM) changes on critical configs, AV/EDR detections, scheduled-task changes. Any audit-log clear gets immediate SOC review.</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Why time sync is non-negotiable:</strong> if your firewall says 12:00:03 and your tokenization service says 12:00:08 and your SIEM ingest says 12:00:01, you can't tell whether the firewall block came before or after the suspicious API call. Three seconds of clock drift across the CDE renders the entire log set useless for forensics.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 4a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Match each event to its category</div>
+      <div class="activity-sub">Each event line goes into one of the 7 SIEM categories. Pick correctly to unlock the next.</div>
+      <div id="eventContainer"></div>
+
+      <div id="event4b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 4b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">True or False — Logging fundamentals</div>
+        <div class="activity-sub">Click True or False. The wrong answer reveals the right one.</div>
+        <div id="tfLogContainer"></div>
+        <div class="feedback" id="tfLogFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s4next" style="display:none" onclick="goScreen(5)">Next Mission →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 5: DETECTION & DAILY REVIEW -->
+<div class="screen" id="screen5">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-green">🔎</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 5 of 5 · ~6 min</div>
+        <div class="mission-title">Daily Review &amp; Detection Use Cases</div>
+        <div class="mission-time">8-step workflow + 3 detection categories</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"You can have the world's best logging pipeline and still miss every breach if no one reads the logs. <strong>PCI DSS Req. 10.4 mandates daily review</strong> of security events. We have an 8-step workflow the SOC follows every shift, and a small set of high-value detection use cases tuned to <em>this</em> environment — unauthorized access, anomalous traffic, and token misuse. Let's walk through it."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">📋 The 8-Step Daily Review Workflow</div>
+        <div style="background:#fff;border:2px solid var(--border);border-radius:12px;padding:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:8px;font-size:12px;color:#444;line-height:1.5;">
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">1</span><span><strong>Confirm ingestion health</strong> — every source still reporting</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">2</span><span><strong>Triage alerts</strong> from previous 24h by severity</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">3</span><span><strong>Review failed auth + privileged logons</strong>, new geos</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">4</span><span><strong>Inspect tokenize/detok volumes</strong> vs 7-day baseline</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">5</span><span><strong>Inspect crypto key operations</strong> — exports, deletions, rotations</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">6</span><span><strong>Review denied firewall + IDS/IPS</strong> alerts on CDE</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">7</span><span><strong>Confirm no audit-log clears</strong> or FIM violations</span></div>
+          <div style="display:flex;gap:8px;"><span style="background:#1A3A5C;color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:50%;flex-shrink:0;height:22px;width:22px;display:flex;align-items:center;justify-content:center;">8</span><span><strong>Record the review</strong> — who, when, what, what was escalated</span></div>
+        </div>
+      </div>
+
+      <div class="concept">
+        <div class="concept-title">🎯 The 3 Detection Use Case Categories</div>
+        <div class="concept-grid">
+          <div class="concept-item" style="border-color:#fca5a5;background:#fef2f2;"><div class="ci-icon">🚪</div><div class="ci-title" style="color:#991b1b">Unauthorized Access</div><div class="ci-text"><strong>Successful logon outside business hours</strong> by an account that has never done so · <strong>privileged logon from a country not on the allowlist</strong> · service account used interactively · direct vault DB access from a host other than the tokenization service.</div></div>
+          <div class="concept-item" style="border-color:#fdba74;background:#fff7ed;"><div class="ci-icon">📊</div><div class="ci-title" style="color:#9a3412">Anomalous Traffic</div><div class="ci-text"><strong>Egress from CDE to a non-allowlisted destination</strong> · sudden spike in API request rate or response size · new user-agent or new source <span class="abbr-term">ASN<span class="abbr-tip">Autonomous System Number — identifies the network operator hosting an IP.</span></span> calling detok · DNS tunneling indicators or beaconing patterns.</div></div>
+          <div class="concept-item" style="border-color:#c4b5fd;background:#f5f3ff;"><div class="ci-icon">🪙</div><div class="ci-title" style="color:#5b21b6">Token Misuse</div><div class="ci-text"><strong>Detok called by a principal that has never called it before</strong> · bulk detok above threshold within a short window · tokens re-presented from an unexpected merchant / channel / geo · tokenize:detokenize ratio drifting sharply from baseline.</div></div>
+          <div class="concept-item"><div class="ci-icon">⚡</div><div class="ci-title">Hand-off to IR</div><div class="ci-text">When a reviewer confirms an incident, they open a case in the IR system, assign severity, and page the on-call commander. The Incident Response Plan governs containment / eradication / recovery — the SIEM case is the source of truth for evidence.</div></div>
+        </div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">🔍</div><div class="fact-text"><strong>Why "first-time-seen" detections are gold:</strong> attackers using stolen credentials usually look identical to a legitimate user — except for one thing. They authenticate from a new device, new geo, or new ASN. The detok endpoint should have the same five callers it had yesterday. When caller #6 shows up, that's the alert.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 5a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Pick every red flag in this 24-hour log digest</div>
+      <div class="activity-sub">Multi-select — pick every event that should be escalated. Click <strong>Check</strong> when done.</div>
+      <div class="pick-grid" id="redflagGrid"></div>
+      <div class="btn-row"><button class="btn btn-navy" id="redflagBtn" onclick="checkRedflag()">Check Selection</button></div>
+      <div class="feedback" id="redflagFb"></div>
+      <div class="btn-row" id="redflagNextA" style="display:none"><button class="btn btn-success" onclick="showDetect5b()">Continue →</button></div>
+
+      <div id="detect5b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 5b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Which detection category catches this attack?</div>
+        <div class="activity-sub">Read each scenario and pick the category. Each unlocks the next.</div>
+        <div id="detectContainer"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s5next" style="display:none" onclick="goScreen(6)">Final Quiz →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- SCREEN 6: QUIZ -->
+<div class="screen" id="screen6">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-gold">📝</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Mission 6 of 6 · ~5 min</div>
+        <div class="mission-title">Final Knowledge Quiz</div>
+        <div class="mission-time">10 questions covering all 5 missions</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Last one. Ten questions across everything we covered today — RBAC principles, the 10 roles, MFA factors, SIEM categories, and detection use cases. The <strong>📖 Glossary</strong> and <strong>🏛️ Architecture</strong> panels are still up top if you need them. You've got this."</div></div></div>
+      <div id="quizMain">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;">
+          <span id="qLabel" style="font-size:12px;color:var(--gray);font-weight:700;">Question 1 of 10</span>
+          <div style="flex:1;height:7px;background:#e5e7eb;border-radius:6px;overflow:hidden;"><div id="qBar" style="height:100%;background:var(--red);border-radius:6px;width:10%;transition:width .4s;"></div></div>
+          <span id="qScore" style="font-size:13px;font-weight:700;color:var(--navy);">Score: 0</span>
+        </div>
+        <div class="q-card">
+          <div class="q-num" id="qNum">QUESTION 1</div>
+          <div class="q-text" id="qText"></div>
+          <div class="options" id="qOptions"></div>
+          <div class="feedback" id="qFb"></div>
+        </div>
+        <div class="btn-row"><button class="btn btn-primary" id="qNext" style="display:none" onclick="nextQ()">Next →</button></div>
+      </div>
+      <div id="quizDone" style="display:none">
+        <div class="complete-wrap">
+          <div class="badge-circle"><div class="badge-icon">🏅</div></div>
+          <h2 style="font-size:24px;font-weight:900;color:var(--navy);margin-bottom:8px;" id="qDoneTitle">Week 4 Complete!</h2>
+          <p style="font-size:14px;color:var(--gray);margin-bottom:24px;" id="qDoneSub">You finished the access control &amp; monitoring walkthrough.</p>
+          <div class="score-grid">
+            <div class="score-item"><div class="score-num" id="qFinalScore">0/10</div><div class="score-lbl">Quiz Score</div></div>
+            <div class="score-item"><div class="score-num" id="qFinalTime">—</div><div class="score-lbl">Total Time</div></div>
+            <div class="score-item"><div class="score-num" id="qFinalPct">0%</div><div class="score-lbl">Accuracy</div></div>
+          </div>
+          <div class="summary-list">
+            <h3>📚 5 Things You Learned This Week</h3>
+            <div class="sum-row"><div class="sum-icon">🔑</div><div><strong>RBAC has 4 principles:</strong> Least Privilege, Separation of Duties, Need-to-Know, Default Deny. Quarterly access review for all roles, monthly for privileged. Termination triggers same-day deprovisioning.</div></div>
+            <div class="sum-row"><div class="sum-icon">👥</div><div><strong>10 roles, each with hard limits:</strong> Net Ops never touches CHD. Tokenization Engineers can't export keys. Key Custodians have no data access. Vault DBAs can't detok. Help Desk sees masked PAN only. Vendors are JIT-only.</div></div>
+            <div class="sum-row"><div class="sum-icon">🔐</div><div><strong>MFA hierarchy:</strong> FIDO2 hardware keys for admins, push w/ number matching for general workforce, TOTP as fallback. <strong>SMS, email, voice OTP are explicitly disallowed</strong> for any privileged or CDE access.</div></div>
+            <div class="sum-row"><div class="sum-icon">📡</div><div><strong>SIEM ingests 7 categories:</strong> API requests, Auth, Authorization, Crypto Key Usage, Vault Activity, Network/CDE, System &amp; Endpoint. Encrypted forwarding (TLS 1.2+, port 6514). 12-month online retention. UTC time sync. Tamper-evident.</div></div>
+            <div class="sum-row"><div class="sum-icon">🔎</div><div><strong>Daily review = 8 steps</strong> + 3 detection categories: Unauthorized Access, Anomalous Traffic, Token Misuse. First-time-seen detections (new caller, new geo, new ASN) are the most valuable signals. Confirmed incidents hand off to the IR Plan.</div></div>
+          </div>
+          <button class="btn btn-primary" onclick="goScreen(7)" style="font-size:15px;padding:13px 34px;margin-right:10px;">Next: PCI DSS Mapping →</button>
+          <button class="btn btn-ghost" onclick="openGloss()">📖 Glossary</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 7: PCI DSS MAPPING -->
+<div class="screen" id="screen7">
+  <div class="mission-card">
+    <div class="mission-header">
+      <div class="mission-icon icon-gold">📋</div>
+      <div class="mission-meta">
+        <div class="mission-tag">Bonus Mission · ~5 min</div>
+        <div class="mission-title">PCI DSS v4.0 Mapping</div>
+        <div class="mission-time">How each access &amp; monitoring control satisfies a PCI requirement</div>
+      </div>
+    </div>
+    <div class="mission-body">
+      <div class="dialogue"><div class="avatar av-sarah">👩‍💼</div><div class="dialogue-bubble"><div class="dialogue-name">Sarah</div><div class="dialogue-text">"Same drill as last week. Every control we covered today maps to a PCI DSS v4.0 requirement. The <span class='abbr-term'>QSA<span class='abbr-tip'>Qualified Security Assessor — the certified external auditor.</span></span> will ask you to prove the mapping. Section 5 of your homework doc has the table — let's walk through it both directions: requirement → control, and evidence → requirement."</div></div></div>
+
+      <div class="concept">
+        <div class="concept-title">🗂️ The Core Mappings</div>
+        <div id="reqAccordion"></div>
+      </div>
+
+      <div class="fact-box"><div class="fact-icon">💡</div><div class="fact-text"><strong>Audit prep tip:</strong> When the QSA arrives, the first three things they ask for this quarter are (1) the Access Control Matrix with quarterly review sign-offs, (2) the MFA Implementation Plan with the enforcement matrix, and (3) the daily log review log for the past 90 days. All three are the deliverables in your homework panel — keep them current.</div></div>
+
+      <div class="divider"></div>
+      <div class="activity-bar"><div class="activity-label">✏️ Activity 7a</div><div class="activity-num">of 2</div></div>
+      <div class="activity-prompt">Match each requirement to the control that satisfies it</div>
+      <div class="activity-sub">Pick the correct control for each PCI DSS v4.0 requirement.</div>
+      <div id="reqMatchContainer"></div>
+      <div class="feedback" id="reqMatchFb"></div>
+
+      <div id="req7b" style="display:none">
+        <div class="divider"></div>
+        <div class="activity-bar"><div class="activity-label">✏️ Activity 7b</div><div class="activity-num">of 2</div></div>
+        <div class="activity-prompt">Which requirement is this evidence for?</div>
+        <div class="activity-sub">For each piece of QSA evidence, pick which PCI DSS v4.0 requirement it satisfies.</div>
+        <div id="evidenceContainer"></div>
+        <div class="feedback" id="evidenceFb"></div>
+        <div class="btn-row"><button class="btn btn-success" id="s7next" style="display:none" onclick="goScreen(8)">🏆 See Final Results →</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 8: FINAL DONE -->
+<div class="screen" id="screen8">
+  <div class="mission-card">
+    <div class="mission-body">
+      <div class="complete-wrap">
+        <div class="badge-circle"><div class="badge-icon">🏆</div></div>
+        <h2 style="font-size:26px;font-weight:900;color:var(--navy);margin-bottom:8px;">Week 4 Mastered!</h2>
+        <p style="font-size:14px;color:var(--gray);margin-bottom:24px;">You completed the access control &amp; monitoring deep-dive. Sarah is ready to sign off your homework.</p>
+        <div class="summary-list">
+          <h3>🎯 Ready for Your Homework</h3>
+          <div class="sum-row"><div class="sum-icon">📌</div><div><strong>Deliverable 1 — Access Control Matrix:</strong> 10 roles × 5 systems with permission level (R/W, Read, None, Limited, Time-bound) and a justification column. Add quarterly review schedule and sign-offs.</div></div>
+          <div class="sum-row"><div class="sum-icon">🔐</div><div><strong>Deliverable 2 — MFA Implementation Plan:</strong> Scope, factor hierarchy, enforcement matrix per access scope, 5-phase rollout, and break-glass procedures. Map each section to PCI DSS Req. 8.</div></div>
+          <div class="sum-row"><div class="sum-icon">📡</div><div><strong>Deliverable 3 — Log Review &amp; Monitoring Procedure:</strong> SIEM architecture, 7 event categories, retention policy, 8-step daily workflow, 3 detection use cases, IR handoff. Map to PCI DSS Req. 10.</div></div>
+          <div class="sum-row"><div class="sum-icon">🗂️</div><div><strong>PCI DSS v4.0 Coverage:</strong> Req 7 (Restrict Access), Req 8 (Identify &amp; Authenticate), Req 10 (Log &amp; Monitor), with supporting evidence for Req 3, 11, and 12.</div></div>
+        </div>
+        <button class="btn btn-primary" onclick="restartAll()" style="font-size:15px;padding:13px 34px;margin-right:10px;">↺ Restart Walkthrough</button>
+        <button class="btn btn-ghost" onclick="openHwPanel()">📝 Open Homework Guide</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+</div><!-- /shell -->
+<script>
+// ── GLOSSARY DATA ──────────────────────────────────────────────────────────
+const GLOSSARY=[
+{a:"RBAC",f:"Role-Based Access Control",d:"Permissions are granted to roles, and users are assigned to roles. Avoids the chaos of per-user permissions and makes least-privilege auditable.",e:"Example: 'Network Operations Engineer' is a role with R/W on firewalls and no access to keys. Anyone in that job inherits those permissions."},
+{a:"MFA",f:"Multi-Factor Authentication",d:"Authentication that requires two or more independent factors. Required for all CDE and admin access by PCI DSS v4.0 Req. 8.",e:"Example: A FIDO2 hardware key + password = MFA. SMS code + password counts as MFA but is no longer accepted for privileged access."},
+{a:"FIDO2",f:"Fast IDentity Online 2",d:"An open standard for passwordless and second-factor authentication using public-key cryptography. Phishing-resistant because the key signs a challenge bound to the origin domain.",e:"Example: A YubiKey or Titan Key plugged into the USB port. The browser sends a challenge, the key signs it, the IdP verifies the signature."},
+{a:"WebAuthn",f:"Web Authentication",d:"The browser-side API for FIDO2. The W3C standard that lets websites use security keys and platform authenticators (Touch ID, Windows Hello).",e:"Example: When you click 'Sign in with security key', the browser is making WebAuthn calls to your authenticator under the hood."},
+{a:"TOTP",f:"Time-based One-Time Password",d:"RFC 6238. A 6- or 8-digit code generated from a shared secret + the current time. Rotates every 30 seconds. Used as a fallback MFA factor — phishable in real time.",e:"Example: Google Authenticator and Authy generate TOTP codes."},
+{a:"OTP",f:"One-Time Password",d:"Generic term for a single-use authentication code. Includes TOTP (time-based), HOTP (counter-based), and SMS/email codes. SMS/email OTP is disallowed for CDE access.",e:"Example: '123456 is your verification code.' The 'don't share this with anyone' part is there because OTPs get phished."},
+{a:"SSO",f:"Single Sign-On",d:"User authenticates once at a central Identity Provider, then accesses multiple applications without re-entering credentials. Backed by SAML or OIDC.",e:"Example: Sign in to Okta once and reach Salesforce, Slack, Snowflake, and the API gateway without re-typing the password."},
+{a:"IdP",f:"Identity Provider",d:"The central authentication service. Issues SAML assertions or OIDC tokens that downstream apps trust. Mastercard uses Okta or Microsoft Entra ID at the IdP layer.",e:"Example: Conditional Access policies live at the IdP — block legacy auth, require MFA, allow only managed devices."},
+{a:"SAML",f:"Security Assertion Markup Language",d:"XML-based federation protocol used by enterprise SSO. The IdP issues a signed SAML assertion that the application validates and trusts.",e:"Example: Older enterprise apps use SAML 2.0; newer ones use OIDC. Both end up with the IdP holding the keys."},
+{a:"OIDC",f:"OpenID Connect",d:"An identity layer built on top of OAuth 2.0. Issues ID tokens (JWTs) the application uses to know who the user is. The modern alternative to SAML.",e:"Example: 'Sign in with Google' or 'Sign in with Microsoft' is OIDC under the hood."},
+{a:"OAuth",f:"OAuth 2.0",d:"Authorization framework — issues short-lived access tokens with specific scopes. Used for service-to-service auth and partner API access (e.g. tokenize:write, detokenize:read).",e:"Example: A partner's client_credentials grant returns a token with scope=tokenize:write, valid 600 seconds."},
+{a:"JIT",f:"Just-In-Time Access",d:"Privileged access granted only at the moment it's needed, with an expiry. Removes standing admin rights. Vendors and on-call admins use JIT exclusively.",e:"Example: An on-call engineer requests JIT admin on the vault DB — gets 60 minutes, recorded session, auto-revoked at expiry."},
+{a:"PAM",f:"Privileged Access Management",d:"Bastion / vault system that mediates admin access. Sessions are MFA-gated, recorded, and auto-rotated. Break-glass passwords live here.",e:"Example: To SSH into a CDE host, an admin checks out the session via PAM. The PAM injects the credential, records the screen, and rotates the password on log-out."},
+{a:"PCI DSS",f:"Payment Card Industry Data Security Standard",d:"The 12-requirement security standard all card-handling companies must follow. Currently at v4.0. Req 7, 8, 10 are this week's primary anchors.",e:"Example: Req 7 — Restrict Access. Req 8 — Identify Users and Authenticate. Req 10 — Log and Monitor."},
+{a:"QSA",f:"Qualified Security Assessor",d:"Certified external auditor who performs the annual PCI DSS assessment and produces the Report on Compliance (ROC).",e:"Example: The QSA reviews the Access Control Matrix, MFA Implementation Plan, and 90 days of daily log review records during the on-site audit."},
+{a:"CDE",f:"Cardholder Data Environment",d:"All systems, people, and processes that store, process, or transmit cardholder data. The boundary PCI DSS protects.",e:"Example: Z04, Z05, Z06, and Z07 from last week are all CDE zones."},
+{a:"CHD",f:"Cardholder Data",d:"Any information related to a payment card: PAN, cardholder name, expiry, service code.",e:"Example: A receipt showing the last 4 digits of a card is technically still CHD."},
+{a:"PAN",f:"Primary Account Number",d:"The 13–19 digit card number. The most sensitive piece of CHD. Must never be stored in plaintext outside the tokenization vault.",e:"Example: 5412 7534 9821 0034. Tokenization replaces this with a surrogate value."},
+{a:"SIEM",f:"Security Information and Event Management",d:"Centralized log aggregation, correlation, and alerting platform. Mastercard's SIEM lives in Z09 — receive-only from the CDE.",e:"Example: Splunk, IBM QRadar, or ELK / OpenSearch are common SIEM platforms."},
+{a:"SOC",f:"Security Operations Center",d:"The team that watches SIEM alerts and runs the daily review workflow. First responders for any security incident.",e:"Example: The SOC follows the 8-step workflow at the start of every shift, then triages new alerts as they fire."},
+{a:"SOAR",f:"Security Orchestration, Automation and Response",d:"Automated incident-response platform. High-confidence anomalies trigger automated containment (e.g., quarantining a partner client cert) and auto-page the on-call.",e:"Example: A bulk-detok anomaly fires → SOAR auto-quarantines the client_id and pages the SOC and Fraud Ops."},
+{a:"IR",f:"Incident Response",d:"The documented process for handling a confirmed security incident — containment, eradication, recovery, lessons learned. Required by PCI DSS Req. 12.10.",e:"Example: A confirmed breach kicks off the IR Plan: notify the CISO, isolate the host, preserve evidence, file the ROC supplement."},
+{a:"FIM",f:"File Integrity Monitoring",d:"Watches critical config and binary files for unauthorized changes. Required on tokenization, vault, and key-management hosts. Any change generates a SIEM event.",e:"Example: An attacker who modifies /etc/sshd_config triggers a FIM alert before the change takes effect."},
+{a:"NTP",f:"Network Time Protocol",d:"Protocol that synchronizes system clocks. Required for log correlation — without NTP, timestamps across hosts can't be compared.",e:"Example: All CDE hosts sync to two authoritative NTP sources. Drift > 1 second is itself a SIEM alert."},
+{a:"UTC",f:"Coordinated Universal Time",d:"Time zone-independent reference. All logs are timestamped in UTC at the source. Local time conversions happen at display time.",e:"Example: A SIEM event logged 'at 03:00 UTC' is unambiguous even when the SOC, the host, and the analyst are all in different time zones."},
+{a:"TLS",f:"Transport Layer Security",d:"Encryption-in-transit protocol. PCI requires TLS 1.2 minimum, 1.3 preferred. Logs ship to the SIEM over syslog/TLS on port 6514.",e:"Example: The same TLS 1.3 stack that protects the API gateway also protects the log forwarders."},
+{a:"IDS",f:"Intrusion Detection System",d:"Passive monitor that inspects network traffic for known attack signatures and anomalies. Generates SIEM alerts.",e:"Example: An IDS alert on a known SQL-injection signature targeting the API gateway."},
+{a:"IPS",f:"Intrusion Prevention System",d:"Inline version of an IDS — drops malicious traffic in addition to alerting. Often combined as IDS/IPS.",e:"Example: The IPS in front of the DMZ blocks the matching packets and forwards the alert to the SIEM."},
+{a:"FIPS 140-2 L3",f:"Federal Information Processing Standard 140-2 Level 3",d:"U.S. cryptographic module standard. Mastercard's HSMs are L3 — tamper-resistant, identity-based auth, key zeroization on physical attack.",e:"Example: The HSM cluster from Week 3. FIDO2 hardware keys are typically FIPS 140-2 L1 or L2."},
+{a:"HSM",f:"Hardware Security Module",d:"Tamper-resistant device that stores cryptographic keys and performs operations with them — keys never leave in plaintext.",e:"Example: From Week 3 — the Thales Luna HSMs in zone Z07. This week we focus on who is allowed to operate them."},
+{a:"ASN",f:"Autonomous System Number",d:"Identifier for the network operator hosting an IP address. Useful for first-time-seen detections — a familiar caller from a brand-new ASN is suspicious.",e:"Example: A detok call from a residential ISP ASN, when every previous call was from the partner's known cloud ASN, is an instant red flag."},
+{a:"IAM",f:"Identity and Access Management",d:"The umbrella term covering identity (who you are), authentication (proving it), and authorization (what you can do). RBAC + MFA + SSO + JIT all sit under IAM.",e:"Example: The IAM team owns the IdP, the PAM, the access matrix, and the MFA rollout."},
+{a:"ZTNA",f:"Zero Trust Network Access",d:"Modern replacement for VPN. Per-application access tied to identity, device posture, and context — instead of giving you a network slice.",e:"Example: An admin opens a browser, authenticates to ZTNA with MFA, and gets exactly one app — the bastion. Nothing else on the network is reachable."},
+{a:"CAB",f:"Change Advisory Board",d:"The governance body that reviews proposed changes to in-scope systems. Any RBAC change, MFA policy change, or SIEM rule change requires CAB review.",e:"Example: Adding a new privileged role requires a CAB ticket with justification, owner, and rollback plan."},
+{a:"VPN",f:"Virtual Private Network",d:"Encrypted tunnel that places a remote user inside a network segment. Increasingly replaced by ZTNA, but still common. MFA is required on any VPN concentrator that reaches the CDE.",e:"Example: A network engineer dials in via VPN to reach the firewall management plane — MFA at the VPN is non-negotiable."}
+];
+function buildGlossary(){
+  const list=document.getElementById('glossList');
+  list.innerHTML=GLOSSARY.map(g=>`
+    <div class="gloss-item" data-search="${g.a.toLowerCase()} ${g.f.toLowerCase()} ${g.d.toLowerCase()}">
+      <div class="gloss-abbr">${g.a}</div>
+      <div class="gloss-full">${g.f}</div>
+      <div class="gloss-def">${g.d}</div>
+      <div class="gloss-example">${g.e}</div>
+    </div>`).join('');
+}
+function openGloss(){document.getElementById('glossOverlay').classList.add('open');document.getElementById('glossPanel').classList.add('open');}
+function closeGloss(){document.getElementById('glossOverlay').classList.remove('open');document.getElementById('glossPanel').classList.remove('open');}
+function filterGloss(v){
+  document.querySelectorAll('.gloss-item').forEach(el=>{
+    el.style.display=el.dataset.search.includes(v.toLowerCase())?'':'none';
+  });
+}
+
+// ── ARCHITECTURE PANEL ────────────────────────────────────────────────────
+const ARCH_DATA=[
+  {t:'🆔 Identity Provider (IdP)',d:'<strong>Okta or Microsoft Entra ID.</strong> Single source of truth for human identities. SAML / OIDC issuer for every internal app. Conditional Access policies (device posture, geo, risk) enforced here. All MFA challenges originate here.'},
+  {t:'🔑 MFA Enforcement Points',d:'Five enforcement layers: (1) <strong>IdP</strong> for app SSO, (2) <strong>VPN/ZTNA concentrator</strong> for remote access, (3) <strong>TACACS+/RADIUS</strong> with MFA broker for network gear, (4) <strong>PAM bastion</strong> for admin sessions, (5) <strong>API gateway</strong> for step-up on detokenize.'},
+  {t:'🛡️ PAM Bastion (Z11)',d:'Privileged Access Management jump host. Mediates ALL admin access into the CDE. Session-recorded. Credentials injected by PAM (admin never sees the password). Auto-rotates on log-out. Break-glass accounts live here, sealed behind a hardware token.'},
+  {t:'👥 RBAC — 10 Roles',d:'Roles defined in the IdP, mapped to groups. Group membership flows to every downstream system via SCIM/SAML. Quarterly access review (90d) for all roles, monthly (30d) for privileged. Termination triggers same-day deprovisioning.'},
+  {t:'📡 SIEM (Z09)',d:'Receive-only log sink. Ingests via syslog/TLS on port 6514 from every CDE source. Anomaly detection rules tuned to this environment. 12 months online retention, 12 months cold. Tamper-evident storage. Time-synced to authoritative NTP.'},
+  {t:'🔍 Detection Use Cases',d:'Three categories: (1) <strong>Unauthorized Access</strong> — out-of-hours, geo violations, service-account interactive use; (2) <strong>Anomalous Traffic</strong> — egress to non-allowlisted, API spikes, DNS tunneling; (3) <strong>Token Misuse</strong> — first-time detok caller, bulk detok, baseline drift.'},
+  {t:'⚡ SOC + SOAR',d:'SOC follows the 8-step daily review workflow + triages real-time alerts. SOAR auto-contains high-confidence incidents (e.g., quarantine partner client cert, force re-auth) and pages the on-call commander. Confirmed incidents kick off the IR Plan (Req. 12.10).'},
+  {t:'📚 Audit & Evidence',d:'Three core deliverables: (1) <strong>Access Control Matrix</strong> with quarterly sign-offs, (2) <strong>MFA Implementation Plan</strong> with the enforcement matrix, (3) <strong>Daily Log Review log</strong> for the past 90 days. The QSA asks for these three first.'}
+];
+function buildArchAccordion(){
+  const c=document.getElementById('archAccordion');c.innerHTML='';
+  ARCH_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div class="acc-item" id="ai${i}"><div class="acc-head" onclick="toggleAcc(${i})"><span>${item.t}</span><span class="acc-arrow">▶</span></div><div class="acc-body">${item.d}</div></div>`;
+  });
+}
+function toggleAcc(i){document.getElementById('ai'+i).classList.toggle('open');}
+function openArchPanel(){document.getElementById('archOverlay').classList.add('open');document.getElementById('archPanel').classList.add('open');}
+function closeArchPanel(){document.getElementById('archOverlay').classList.remove('open');document.getElementById('archPanel').classList.remove('open');}
+
+// ── HOMEWORK PANEL ────────────────────────────────────────────────────────
+function openHwPanel(){document.getElementById('hwOverlay').classList.add('open');document.getElementById('hwPanel').classList.add('open');}
+function closeHwPanel(){document.getElementById('hwOverlay').classList.remove('open');document.getElementById('hwPanel').classList.remove('open');}
+function showHwTab(id,btn){
+  ['hw1','hw2','hw3'].forEach(x=>document.getElementById(x).style.display='none');
+  document.getElementById(id).style.display='block';
+  document.querySelectorAll('.hw-dtab').forEach(t=>t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ── TIMER ──────────────────────────────────────────────────────────────────
+let timerStart=Date.now();
+let timerInt=setInterval(()=>{
+  const s=Math.floor((Date.now()-timerStart)/1000);
+  document.getElementById('timerDisplay').textContent=Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60;
+},1000);
+function getTime(){const s=Math.floor((Date.now()-timerStart)/1000);return Math.floor(s/60)+'m '+(s%60)+'s';}
+
+// ── NAVIGATION ──────────────────────────────────────────────────────────────
+let currentScreen=0;
+function goScreen(n){
+  document.getElementById('screen'+currentScreen).classList.remove('active');
+  document.getElementById('screen'+n).classList.add('active');
+  currentScreen=n;
+  for(let i=0;i<9;i++){
+    const d=document.getElementById('sd'+i),l=document.getElementById('sl'+i);
+    if(!d)continue;
+    d.classList.remove('active','done');l.classList.remove('active','done');
+    if(i<n){d.classList.add('done');d.textContent='✓';l.classList.add('done');}
+    else if(i===n){d.classList.add('active');l.classList.add('active');}
+    else{d.textContent=i===8?'🏆':(i+1);}
+  }
+  const pct=Math.round(n/8*100);
+  document.getElementById('topFill').style.width=pct+'%';
+  document.getElementById('topPct').textContent=pct+'%';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ── ACTIVITY 1a: PRINCIPLE VIOLATION ─────────────────────────────────────
+const PRINC_DATA=[
+  {situation:'A junior developer is given full read access to the production Token Vault "in case they need to debug an issue." They never actually use it.',
+   opts:['Least Privilege','Separation of Duties','Need-to-Know','Default Deny'],
+   ans:0,
+   exp:'LEAST PRIVILEGE — they have permissions they don\'t need to do their job. "Just in case" is exactly the rationale this principle eliminates. If they need to debug, they can request JIT read access for a defined window.'},
+  {situation:'The same engineer who writes the change to the firewall rules also pushes it to production and signs off on the post-change audit log review.',
+   opts:['Least Privilege','Separation of Duties','Need-to-Know','Default Deny'],
+   ans:1,
+   exp:'SEPARATION OF DUTIES — one person built, deployed, AND audited. Any one of those is fine; combining all three means a single bad actor (or a single mistake) has no check on it.'},
+  {situation:'A help-desk agent troubleshooting a billing issue queries the customer record and sees the full 16-digit PAN displayed on screen.',
+   opts:['Least Privilege','Separation of Duties','Need-to-Know','Default Deny'],
+   ans:2,
+   exp:'NEED-TO-KNOW — the help desk does not need plaintext PAN to do their job. PCI DSS Req. 3.4 specifically requires masked display (first 6 / last 4) outside the CDE. The full PAN should never have rendered.'},
+  {situation:'A new microservice goes live and inherits a "default everyone" permission on the SIEM API because no one explicitly removed it from the template.',
+   opts:['Least Privilege','Separation of Duties','Need-to-Know','Default Deny'],
+   ans:3,
+   exp:'DEFAULT DENY — new resources should inherit ZERO permissions. Any access must be explicitly granted with a documented justification. "Default everyone" is the opposite of default deny.'}
+];
+let princDone=0;
+function buildPrinc(){
+  const c=document.getElementById('princContainer');c.innerHTML='';
+  PRINC_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="princBox${i}">
+      <div class="scenario"><div class="scenario-tag">Scenario ${i+1}</div><div class="scenario-text">${item.situation}</div></div>
+      <div class="role-opts" id="po${i}">${item.opts.map((o,j)=>`<div class="role-btn" onclick="checkPrinc(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="pf${i}"></div>
+    </div>`;
+  });
+}
+function checkPrinc(i,j){
+  const item=PRINC_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#po${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#po${i} .role-btn`)[j].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#po${i} .role-btn`)[item.ans].className='role-btn correct';
+  const fb=document.getElementById('pf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'')+item.exp;
+  princDone++;
+  if(i+1<PRINC_DATA.length){const next=document.getElementById('princBox'+(i+1));next.style.opacity='1';next.style.pointerEvents='auto';}
+  if(princDone===PRINC_DATA.length){document.getElementById('princ1b').style.display='block';buildTfRbac();}
+}
+
+// ── ACTIVITY 1b: T/F RBAC ─────────────────────────────────────────────────
+const TF_RBAC=[
+  {q:"Quarterly access reviews and monthly privileged-role reviews are both required by PCI DSS v4.0.",ans:true,exp:"TRUE — Req. 7.2.4 mandates periodic review of all access, with privileged accounts reviewed more frequently. Quarterly + monthly is the standard cadence."},
+  {q:"Once a role is granted to a user, it persists until they ask to have it removed.",ans:false,exp:"FALSE — termination, transfer, and role change must trigger automatic deprovisioning. Standing access without active justification is a finding."},
+  {q:"A 'default deny' posture means new systems and new accounts inherit zero permissions until explicitly granted.",ans:true,exp:"TRUE — that's exactly what default deny means. Any 'default allow' template is a finding regardless of how convenient it is."},
+];
+let tfRbacDone=0;
+function buildTfRbac(){
+  const c=document.getElementById('tfRbacContainer');c.innerHTML='';
+  TF_RBAC.forEach((item,i)=>{
+    c.innerHTML+=`<div class="tf-question" id="tfRbacq${i}"><div class="tf-text">${item.q}</div><div class="tf-btns"><button class="tf-btn" onclick="checkTfRbac(${i},true)">✓ True</button><button class="tf-btn" onclick="checkTfRbac(${i},false)">✗ False</button></div><div class="feedback" id="tfRbacf${i}"></div></div>`;
+  });
+}
+function checkTfRbac(i,ans){
+  const item=TF_RBAC[i];
+  const btns=document.querySelectorAll(`#tfRbacq${i} .tf-btn`);
+  btns.forEach(b=>b.style.pointerEvents='none');
+  btns[ans?0:1].className='tf-btn '+(ans===item.ans?'correct':'wrong');
+  if(ans!==item.ans)btns[item.ans?0:1].className='tf-btn correct';
+  const fb=document.getElementById('tfRbacf'+i);fb.className='feedback show '+(ans===item.ans?'good':'info');
+  fb.innerHTML=(ans===item.ans?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  tfRbacDone++;
+  if(tfRbacDone===TF_RBAC.length){
+    document.getElementById('tfRbacFb').className='feedback show good';
+    document.getElementById('tfRbacFb').innerHTML='<strong>✓ Principles locked in.</strong> Now let\'s see those 10 roles in action.';
+    document.getElementById('s1next').style.display='inline-flex';
+  }
+}
+// ── ACTIVITY 2a: ROLE → ACCESS DRAG ─────────────────────────────────────
+// Token Vault access: Tokenization Engineer = R/W, Vault DBA = R/W (admin),
+// SOC = Read (audit), Compliance = Read (metadata),
+// Network Ops, Help Desk, Developer, Executive = None
+const ROLE_DATA=[
+  {id:'r1',text:'Tokenization Engineer',level:'rw',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'r2',text:'Vault DBA',level:'rw',bg:'#dbeafe',tc:'#1e40af'},
+  {id:'r3',text:'SOC Analyst',level:'read',bg:'#fef9c3',tc:'#854d0e'},
+  {id:'r4',text:'Compliance & Audit',level:'read',bg:'#fef9c3',tc:'#854d0e'},
+  {id:'r5',text:'Network Ops',level:'none',bg:'#dcfce7',tc:'#14532d'},
+  {id:'r6',text:'Help Desk',level:'none',bg:'#dcfce7',tc:'#14532d'},
+  {id:'r7',text:'Developer',level:'none',bg:'#dcfce7',tc:'#14532d'},
+  {id:'r8',text:'Executive',level:'none',bg:'#dcfce7',tc:'#14532d'},
+];
+let roleCorrect=0,dragRole=null;
+function buildRoles(){
+  const b=document.getElementById('roleBank');b.innerHTML='';roleCorrect=0;
+  ['rw','read','none'].forEach(z=>{const el=document.getElementById('di-'+z);if(el)el.innerHTML='';});
+  ROLE_DATA.slice().sort(()=>Math.random()-.5).forEach(item=>{
+    const el=document.createElement('div');el.className='chip';el.id='rrr-'+item.id;
+    el.textContent=item.text;el.draggable=true;el.style.background=item.bg;el.style.color=item.tc;el.style.borderColor=item.bg;el.dataset.level=item.level;
+    el.addEventListener('dragstart',e=>{dragRole=item;el.classList.add('dragging');e.dataTransfer.setData('text',item.id);});
+    el.addEventListener('dragend',()=>el.classList.remove('dragging'));
+    b.appendChild(el);
+  });
+}
+function dropRole(e,zone){
+  e.preventDefault();document.querySelectorAll('.zone-drop').forEach(z=>z.classList.remove('dz-over'));
+  if(!dragRole)return;const item=dragRole;dragRole=null;
+  const el=document.getElementById('rrr-'+item.id);if(!el||el.classList.contains('chip-correct'))return;
+  if(zone===item.level){
+    el.classList.add('chip-correct');el.draggable=false;document.getElementById('di-'+zone).appendChild(el);
+    roleCorrect++;
+    if(roleCorrect===ROLE_DATA.length){
+      const fb=document.getElementById('roleFb');fb.className='feedback show good';
+      fb.innerHTML='<strong>✓ All eight placed!</strong> Tokenization Engineer + Vault DBA have R/W (different scopes). SOC + Compliance have read-only for monitoring and audit. The other four have nothing on the vault — least privilege at work.';
+      document.getElementById('role2b').style.display='block';buildWho();
+    }
+  }else{el.classList.add('chip-wrong');setTimeout(()=>el.classList.remove('chip-wrong'),400);}
+}
+
+// ── ACTIVITY 2b: WHO PERFORMS THE ACTION ───────────────────────────────
+const WHO_DATA=[
+  {situation:'Rotate the Tokenization Master Key (TMK) — a 24-month ceremony with dual-control and split knowledge.',
+   opts:['Tokenization Engineer','Cryptographic Key Custodian','Vault DBA','Compliance & Audit'],
+   ans:1,
+   exp:'Key Custodians own key ceremonies under PCI DSS Req. 3.6. Tokenization engineers USE keys via the HSM but cannot perform admin operations on them. Separation of duties between using a key and managing it.'},
+  {situation:'Investigate a SIEM alert about a spike in detokenization calls from a partner.',
+   opts:['SOC Analyst','Tokenization Engineer','Network Operations','Vault DBA'],
+   ans:0,
+   exp:'SOC Analysts investigate alerts and run SIEM queries. Tokenization engineers might be brought in for context, but they don\'t lead the investigation — that\'s a separation-of-duties issue (would investigate themselves).'},
+  {situation:'Confirm that quarterly access reviews have been completed and signed off for the past 90 days.',
+   opts:['Network Operations','Tokenization Engineer','Compliance & Audit','SOC Analyst'],
+   ans:2,
+   exp:'Compliance & Audit owns the verification step. They review the evidence, confirm sign-offs are documented, and produce the QSA-facing artifact. The IAM team executes; Compliance verifies — separation of duties.'},
+  {situation:'Modify the firewall rule that allows the API gateway (Z03) to reach the tokenization service (Z05).',
+   opts:['Network Operations','Tokenization Engineer','SOC Analyst','Vault DBA'],
+   ans:0,
+   exp:'Network Operations owns firewall and segmentation changes. Even though the rule is "about" tokenization, the engineer who builds the tokenization service does not configure the firewall. CAB review + change ticket required.'}
+];
+let whoDone=0;
+function buildWho(){
+  const c=document.getElementById('whoContainer');c.innerHTML='';
+  WHO_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="whoBox${i}">
+      <div class="scenario"><div class="scenario-tag">Action ${i+1}</div><div class="scenario-text">${item.situation}</div></div>
+      <div class="role-opts" id="wo${i}">${item.opts.map((o,j)=>`<div class="role-btn" onclick="checkWho(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="wf${i}"></div>
+    </div>`;
+  });
+}
+function checkWho(i,j){
+  const item=WHO_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#wo${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#wo${i} .role-btn`)[j].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#wo${i} .role-btn`)[item.ans].className='role-btn correct';
+  const fb=document.getElementById('wf'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'')+item.exp;
+  whoDone++;
+  if(i+1<WHO_DATA.length){const next=document.getElementById('whoBox'+(i+1));next.style.opacity='1';next.style.pointerEvents='auto';}
+  if(whoDone===WHO_DATA.length){
+    document.getElementById('whoFb').className='feedback show good';
+    document.getElementById('whoFb').innerHTML='<strong>✓ Each action found its owner.</strong> Notice how every "right answer" enforces separation of duties — the doer never investigates, audits, or approves their own work.';
+    document.getElementById('s2next').style.display='inline-flex';
+  }
+}
+
+// ── ACTIVITY 3a: PICK ACCEPTABLE MFA FACTORS FOR ADMIN ─────────────────
+// Acceptable for admins: 0 (FIDO2), 1 (Windows Hello on managed device), 4 (Push w/ number match)
+// NOT acceptable: 2 (SMS), 3 (Email link), 5 (Voice OTP), 6 (Password alone), 7 (Security questions)
+const MFA_OPTIONS=[
+  {i:'🔐',t:'FIDO2 / YubiKey'},
+  {i:'💻',t:'Windows Hello on managed device'},
+  {i:'📱',t:'SMS one-time code'},
+  {i:'📧',t:'Email magic link'},
+  {i:'🔔',t:'Push w/ number matching'},
+  {i:'☎️',t:'Voice call OTP'},
+  {i:'🔑',t:'Password (alone)'},
+  {i:'❓',t:'Security questions'},
+  {i:'📲',t:'TOTP authenticator app'}
+];
+const MFA_CORRECT=new Set([0,1,4,8]); // FIDO2, Windows Hello, Push w/ number match, TOTP (acceptable fallback)
+let mfaSelected=new Set(),mfaChecked=false;
+function buildMfaPick(){
+  const g=document.getElementById('mfaPickGrid');g.innerHTML='';
+  MFA_OPTIONS.forEach((o,i)=>{
+    g.innerHTML+=`<div class="pick-item" id="mp${i}" onclick="toggleMfaPick(${i})"><div class="pi">${o.i}</div>${o.t}</div>`;
+  });
+}
+function toggleMfaPick(i){if(mfaChecked)return;mfaSelected.has(i)?mfaSelected.delete(i):mfaSelected.add(i);document.getElementById('mp'+i).classList.toggle('selected',mfaSelected.has(i));}
+function checkMfaPick(){
+  if(mfaChecked)return;mfaChecked=true;let ok=true;
+  for(let i=0;i<MFA_OPTIONS.length;i++){
+    const el=document.getElementById('mp'+i);el.style.cursor='default';
+    const should=MFA_CORRECT.has(i),did=mfaSelected.has(i);
+    if(should&&did)el.className='pick-item correct';
+    else if(!should&&did){el.className='pick-item wrong';ok=false;}
+    else if(should&&!did){el.className='pick-item missed';ok=false;}
+  }
+  const fb=document.getElementById('mfaPickFb');fb.classList.add('show');
+  if(ok){fb.className='feedback show good';fb.innerHTML='<strong>✓ Perfect.</strong> FIDO2 keys, platform authenticators on managed devices, push w/ number matching, and TOTP are all acceptable. SMS, email, voice OTP, password-alone, and security questions are not — phishable, SIM-swappable, or single-factor.';}
+  else{fb.className='feedback show info';fb.innerHTML='<strong>Almost.</strong> Acceptable: FIDO2, Windows Hello (on managed devices), Push w/ number matching, and TOTP (as fallback). NOT acceptable: SMS (SIM-swap), email links (mailbox compromise), voice OTP (SS7), password-alone (single factor), security questions (knowable).';}
+  document.getElementById('mfaPickNextA').style.display='flex';
+}
+function showMfa3b(){document.getElementById('mfa3b').style.display='block';buildTfMfa();}
+
+// ── ACTIVITY 3b: T/F MFA ──────────────────────────────────────────────────
+const TF_MFA=[
+  {q:"PCI DSS v4.0 requires MFA on ALL access into the CDE — not just admin access.",ans:true,exp:"TRUE — Req. 8.4.2 expanded MFA in v4.0 to cover all CDE access, not only administrative access. This is a major change from v3.2.1."},
+  {q:"SMS one-time codes are an acceptable second factor for the API management platform.",ans:false,exp:"FALSE — SMS is explicitly disallowed for any privileged or CDE access. SIM-swap attacks make it unfit. PCI DSS v4.0 favors phishing-resistant factors."},
+  {q:"Step-up MFA on detokenization means a fresh authentication challenge fires at the moment of the API call.",ans:true,exp:"TRUE — that's the whole point of step-up. Standard service auth is not enough; the human caller must complete a new MFA challenge at the moment of the sensitive operation. PCI Req. 8.3.6."},
+  {q:"Break-glass accounts can skip MFA because they're for emergencies.",ans:false,exp:"FALSE — break-glass accounts have STRICTER controls, not weaker. Vaulted password + sealed hardware token + dual approval + auto-page. The 'emergency' justifies the rare use, not the absence of the second factor."},
+];
+let tfMfaDone=0;
+function buildTfMfa(){
+  const c=document.getElementById('tfMfaContainer');c.innerHTML='';
+  TF_MFA.forEach((item,i)=>{
+    c.innerHTML+=`<div class="tf-question" id="tfMfaq${i}"><div class="tf-text">${item.q}</div><div class="tf-btns"><button class="tf-btn" onclick="checkTfMfa(${i},true)">✓ True</button><button class="tf-btn" onclick="checkTfMfa(${i},false)">✗ False</button></div><div class="feedback" id="tfMfaf${i}"></div></div>`;
+  });
+}
+function checkTfMfa(i,ans){
+  const item=TF_MFA[i];
+  const btns=document.querySelectorAll(`#tfMfaq${i} .tf-btn`);
+  btns.forEach(b=>b.style.pointerEvents='none');
+  btns[ans?0:1].className='tf-btn '+(ans===item.ans?'correct':'wrong');
+  if(ans!==item.ans)btns[item.ans?0:1].className='tf-btn correct';
+  const fb=document.getElementById('tfMfaf'+i);fb.className='feedback show '+(ans===item.ans?'good':'info');
+  fb.innerHTML=(ans===item.ans?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  tfMfaDone++;
+  if(tfMfaDone===TF_MFA.length){
+    document.getElementById('tfMfaFb').className='feedback show good';
+    document.getElementById('tfMfaFb').innerHTML='<strong>✓ MFA rules locked in.</strong> Now we move from "who can get in" to "what they did once they got in" — the SIEM and logging.';
+    document.getElementById('s3next').style.display='inline-flex';
+  }
+}
+
+// ── ACTIVITY 4a: EVENT → CATEGORY ─────────────────────────────────────────
+const EVENT_DATA=[
+  {desc:'A token vault stored procedure exports 50,000 token-to-PAN rows in a 30-second window.',
+   opts:['API Requests','Token Vault Activity','Authentication','Authorization'],ans:1,
+   exp:'Token Vault Activity — bulk reads on the vault are exactly the signal this category exists to catch. The threshold is configurable; 50,000 in 30 seconds is well over any reasonable bulk-query alarm.'},
+  {desc:'A privileged user is granted membership in the "vault-admins" group at 2:14 AM.',
+   opts:['Authentication','Authorization','Network / CDE','System & Endpoint'],ans:1,
+   exp:'Authorization — privilege grants and group changes belong in the Authorization category. Out-of-window timing makes this an instant-alert candidate.'},
+  {desc:'An attempt to export a wrapped tenant FPE key from the HSM is blocked.',
+   opts:['Cryptographic Key Usage','API Requests','Authentication','Token Vault Activity'],ans:0,
+   exp:'Cryptographic Key Usage — anything involving key creation, rotation, deletion, signing, or EXPORT lives here. Export attempts are always alerted, even when blocked, because they reveal intent.'},
+  {desc:'The audit log on the bastion host is cleared by a privileged session.',
+   opts:['Authentication','Authorization','System & Endpoint','Network / CDE'],ans:2,
+   exp:'System & Endpoint — audit-log clears are the highest-value signal in this category. Almost every audit-log clear is either an attacker covering tracks or a misconfigured backup job; both demand SOC review.'},
+  {desc:'A user fails MFA five times in 10 minutes from an IP in a country not on the allowlist.',
+   opts:['Authentication','API Requests','Network / CDE','Authorization'],ans:0,
+   exp:'Authentication — failed logins, MFA prompts, account lockouts. Combined with the geo signal, this fires the impossible-travel / brute-force detection use case.'},
+];
+let eventDone=0;
+function buildEvent(){
+  const c=document.getElementById('eventContainer');c.innerHTML='';
+  EVENT_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div class="match-item" id="eM${i}" style="opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};">
+      <div class="match-prompt">${item.desc}</div>
+      <div class="options" id="eo${i}">${item.opts.map((o,j)=>`<div class="opt" onclick="checkEvent(${i},${j})"><div class="opt-letter">${String.fromCharCode(65+j)}</div><div>${o}</div></div>`).join('')}</div>
+      <div class="feedback" id="ef${i}"></div>
+    </div>`;
+  });
+}
+function checkEvent(i,j){
+  const item=EVENT_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#eo${i} .opt`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#eo${i} .opt`)[j].className='opt '+(correct?'opt-correct':'opt-wrong');
+  if(!correct)document.querySelectorAll(`#eo${i} .opt`)[item.ans].className='opt opt-correct';
+  const fb=document.getElementById('ef'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  eventDone++;
+  if(i+1<EVENT_DATA.length){const next=document.getElementById('eM'+(i+1));next.style.opacity='1';next.style.pointerEvents='auto';}
+  if(eventDone===EVENT_DATA.length){document.getElementById('event4b').style.display='block';buildTfLog();}
+}
+
+// ── ACTIVITY 4b: T/F LOGGING ──────────────────────────────────────────────
+const TF_LOG=[
+  {q:"All log sources must sync to authoritative NTP and timestamp in UTC at the source.",ans:true,exp:"TRUE — without this, correlation across hosts is impossible. PCI DSS Req. 10.6 requires synchronized time across all in-scope systems."},
+  {q:"PCI DSS allows logs to be deleted after 30 days as long as a written policy says so.",ans:false,exp:"FALSE — Req. 10.5.1 requires 12 months retention with at least the last 90 days immediately searchable. Written policies can be MORE strict, never less."},
+  {q:"The PAN should appear in API request audit logs so investigators can correlate transactions to specific cards.",ans:false,exp:"FALSE — never. Audit logs carry the token reference, caller, latency, and outcome. The whole point of tokenization is that PANs do not exist outside the live tokenization path. Logging them defeats the entire architecture."},
+];
+let tfLogDone=0;
+function buildTfLog(){
+  const c=document.getElementById('tfLogContainer');c.innerHTML='';
+  TF_LOG.forEach((item,i)=>{
+    c.innerHTML+=`<div class="tf-question" id="tfLogq${i}"><div class="tf-text">${item.q}</div><div class="tf-btns"><button class="tf-btn" onclick="checkTfLog(${i},true)">✓ True</button><button class="tf-btn" onclick="checkTfLog(${i},false)">✗ False</button></div><div class="feedback" id="tfLogf${i}"></div></div>`;
+  });
+}
+function checkTfLog(i,ans){
+  const item=TF_LOG[i];
+  const btns=document.querySelectorAll(`#tfLogq${i} .tf-btn`);
+  btns.forEach(b=>b.style.pointerEvents='none');
+  btns[ans?0:1].className='tf-btn '+(ans===item.ans?'correct':'wrong');
+  if(ans!==item.ans)btns[item.ans?0:1].className='tf-btn correct';
+  const fb=document.getElementById('tfLogf'+i);fb.className='feedback show '+(ans===item.ans?'good':'info');
+  fb.innerHTML=(ans===item.ans?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  tfLogDone++;
+  if(tfLogDone===TF_LOG.length){
+    document.getElementById('tfLogFb').className='feedback show good';
+    document.getElementById('tfLogFb').innerHTML='<strong>✓ Logging fundamentals locked in.</strong> Logs are useless without review — let\'s do that next.';
+    document.getElementById('s4next').style.display='inline-flex';
+  }
+}
+
+// ── ACTIVITY 5a: PICK RED FLAGS ────────────────────────────────────────────
+const REDFLAG_OPTIONS=[
+  {i:'🚪',t:'Admin login at 3 AM from a new country'},
+  {i:'☕',t:'SOC analyst opens daily review dashboard at 8 AM'},
+  {i:'🔑',t:'HSM key export attempt blocked'},
+  {i:'📊',t:'Detok volume 4x baseline from one client'},
+  {i:'🧹',t:'Bastion host audit log cleared'},
+  {i:'📅',t:'Quarterly access review completed'},
+  {i:'🌐',t:'CDE host beaconing to unknown ASN'},
+  {i:'✅',t:'Employee passes routine MFA prompt'},
+  {i:'🆕',t:'New caller hits detok endpoint'}
+];
+const REDFLAG_CORRECT=new Set([0,2,3,4,6,8]);
+let rfSelected=new Set(),rfChecked=false;
+function buildRedflag(){
+  const g=document.getElementById('redflagGrid');g.innerHTML='';
+  REDFLAG_OPTIONS.forEach((o,i)=>{
+    g.innerHTML+=`<div class="pick-item" id="rf${i}" onclick="toggleRedflag(${i})"><div class="pi">${o.i}</div>${o.t}</div>`;
+  });
+}
+function toggleRedflag(i){if(rfChecked)return;rfSelected.has(i)?rfSelected.delete(i):rfSelected.add(i);document.getElementById('rf'+i).classList.toggle('selected',rfSelected.has(i));}
+function checkRedflag(){
+  if(rfChecked)return;rfChecked=true;let ok=true;
+  for(let i=0;i<REDFLAG_OPTIONS.length;i++){
+    const el=document.getElementById('rf'+i);el.style.cursor='default';
+    const should=REDFLAG_CORRECT.has(i),did=rfSelected.has(i);
+    if(should&&did)el.className='pick-item correct';
+    else if(!should&&did){el.className='pick-item wrong';ok=false;}
+    else if(should&&!did){el.className='pick-item missed';ok=false;}
+  }
+  const fb=document.getElementById('redflagFb');fb.classList.add('show');
+  if(ok){fb.className='feedback show good';fb.innerHTML='<strong>✓ Sharp eye!</strong> Out-of-hours new-geo admin login, blocked HSM export, detok volume spike, audit-log clear, beaconing egress, and first-time-seen detok caller — all six are escalation-worthy. The other three are normal background.';}
+  else{fb.className='feedback show info';fb.innerHTML='<strong>Almost.</strong> Red flags: out-of-hours new-geo logon, HSM export attempt, detok volume spike, audit-log clear, CDE beaconing, first-time-seen detok caller. The other three (SOC opens dashboard, access review completed, routine MFA pass) are normal background events.';}
+  document.getElementById('redflagNextA').style.display='flex';
+}
+function showDetect5b(){document.getElementById('detect5b').style.display='block';buildDetect();}
+
+// ── ACTIVITY 5b: DETECTION CATEGORY ───────────────────────────────────────
+const DETECT_DATA=[
+  {situation:'A vault DBA service account, normally only used by the tokenization service, suddenly authenticates from an interactive shell at 2 AM.',
+   opts:['Unauthorized Access','Anomalous Traffic','Token Misuse','Routine Activity'],
+   ans:0,
+   exp:'Unauthorized Access — service accounts should NEVER authenticate interactively. The combination of "service account" + "interactive session" + "out-of-hours" is one of the strongest insider/credential-theft signals there is.'},
+  {situation:'A CDE host that normally only egresses to known partner IPs makes 200 short DNS queries to subdomains of a domain registered last week.',
+   opts:['Unauthorized Access','Anomalous Traffic','Token Misuse','Routine Activity'],
+   ans:1,
+   exp:'Anomalous Traffic — DNS tunneling pattern. New domain + odd query rate + CDE host = data exfiltration indicator. Egress allowlists exist precisely to make this kind of activity stand out.'},
+  {situation:'A partner that always calls detokenize from one cloud ASN suddenly makes calls from a residential ISP ASN, with the same client cert.',
+   opts:['Unauthorized Access','Anomalous Traffic','Token Misuse','Routine Activity'],
+   ans:2,
+   exp:'Token Misuse — this is the classic "stolen client cert" pattern. The cert is valid, the OAuth scope is valid, but the source has changed. First-time-seen ASN for a known caller is a near-perfect signal.'},
+  {situation:'The tokenize:detokenize call ratio shifts from the normal ~50:1 down to 3:1 over a single afternoon with no business reason.',
+   opts:['Unauthorized Access','Anomalous Traffic','Token Misuse','Routine Activity'],
+   ans:2,
+   exp:'Token Misuse — baseline drift is one of the highest-value detection signals. Even with valid creds, valid scope, and known callers, an attacker exfiltrating PANs has to call detok far more often than normal. The ratio betrays them.'}
+];
+let detectDone=0;
+function buildDetect(){
+  const c=document.getElementById('detectContainer');c.innerHTML='';
+  DETECT_DATA.forEach((item,i)=>{
+    c.innerHTML+=`<div style="opacity:${i===0?1:.4};pointer-events:${i===0?'auto':'none'};" id="detectBox${i}">
+      <div class="scenario"><div class="scenario-tag">Scenario ${i+1}</div><div class="scenario-text">${item.situation}</div></div>
+      <div class="role-opts" id="do${i}">${item.opts.map((o,j)=>`<div class="role-btn" onclick="checkDetect(${i},${j})">${o}</div>`).join('')}</div>
+      <div class="feedback" id="df${i}"></div>
+    </div>`;
+  });
+}
+function checkDetect(i,j){
+  const item=DETECT_DATA[i];const correct=j===item.ans;
+  document.querySelectorAll(`#do${i} .role-btn`).forEach(o=>o.style.pointerEvents='none');
+  document.querySelectorAll(`#do${i} .role-btn`)[j].className='role-btn '+(correct?'correct':'wrong');
+  if(!correct)document.querySelectorAll(`#do${i} .role-btn`)[item.ans].className='role-btn correct';
+  const fb=document.getElementById('df'+i);fb.className='feedback show '+(correct?'good':'info');
+  fb.innerHTML=(correct?'<strong>✓ Correct!</strong> ':'')+item.exp;
+  detectDone++;
+  if(i+1<DETECT_DATA.length){const next=document.getElementById('detectBox'+(i+1));next.style.opacity='1';next.style.pointerEvents='auto';}
+  if(detectDone===DETECT_DATA.length){document.getElementById('s5next').style.display='inline-flex';}
+}
+// ── MISSION 6: FINAL QUIZ ─────────────────────────────────────────────────
+const QUIZ=[
+  {q:"Which RBAC principle requires that no single role can build, deploy, AND audit the same change?",
+   o:["Least Privilege","Separation of Duties","Need-to-Know","Default Deny"],
+   a:1,
+   exp:"Separation of Duties splits the build / deploy / audit chain so a single bad actor (or single mistake) has no unchecked path to production. Even fully-trusted engineers don't approve their own changes."},
+  {q:"Under PCI DSS v4.0, how often must privileged role assignments be reviewed?",
+   o:["Annually","Quarterly","Monthly","On every change"],
+   a:2,
+   exp:"Privileged roles are reviewed every 30 days because their blast radius is highest. Non-privileged access reviews happen quarterly. Req. 7.2.4."},
+  {q:"Which is the WORST acceptable MFA factor for privileged CDE access?",
+   o:["FIDO2 hardware key","Push notification with number matching","SMS one-time code","TOTP authenticator app"],
+   a:2,
+   exp:"SMS is explicitly disallowed for privileged or CDE access. SIM-swap attacks and SS7 interception make it phishable in real time. The acceptable order is FIDO2 → platform → push w/ number-match → TOTP."},
+  {q:"What does PCI DSS v4.0 Req. 8.4.2 expand from v3.2.1?",
+   o:["MFA on admin access only","MFA on ALL access into the CDE, not just admin","Password complexity rules","Log retention requirements"],
+   a:1,
+   exp:"v4.0 expanded MFA from administrative-only to ALL CDE access. This is one of the headline changes between v3.2.1 and v4.0 — and one of the biggest scope-expansion projects most card-handling companies took on."},
+  {q:"A help-desk agent troubleshooting a billing issue should be able to see:",
+   o:["The full 16-digit PAN","The PAN encrypted with an app-level key","Only the masked PAN — first 6 / last 4","The token plus the tokenize timestamp"],
+   a:2,
+   exp:"PCI DSS Req. 3.4 requires masked display outside the CDE. Help desk does not need plaintext PAN to do their job, so they don't get it. Need-to-know in action."},
+  {q:"Which event below should trigger an immediate SOC review?",
+   o:["A scheduled key rotation completes successfully","An employee passes a routine MFA prompt","A bastion host's audit log is cleared","A SOC analyst opens the daily review dashboard"],
+   a:2,
+   exp:"Audit-log clears are one of the highest-value signals in security monitoring. Almost every clear is either an attacker covering tracks or a misconfigured backup job — both demand immediate SOC review."},
+  {q:"What is the minimum log retention required by PCI DSS v4.0 Req. 10.5.1?",
+   o:["30 days online","90 days online","12 months total with 90 days immediately searchable","6 months online"],
+   a:2,
+   exp:"12 months total retention with the most recent 90 days immediately searchable. Forensic investigations frequently span weeks; the standard reflects that."},
+  {q:"Why must all CDE systems sync to authoritative NTP and timestamp in UTC?",
+   o:["To save disk space","Because UTC compresses better","So events from different hosts can be correlated during forensics","Because PCI requires it for marketing reasons"],
+   a:2,
+   exp:"Without time sync, you cannot tell whether the firewall block came before or after the suspicious API call. Three seconds of clock drift across the CDE makes the entire log set useless for forensics. Req. 10.6."},
+  {q:"Which detection use case category catches a partner cert being used from a brand-new ASN for the first time?",
+   o:["Unauthorized Access","Anomalous Traffic","Token Misuse","System & Endpoint"],
+   a:2,
+   exp:"Token Misuse — the cert is valid, the scope is valid, but the source ASN is new. First-time-seen detections catch stolen-credential attacks that would otherwise look identical to legitimate traffic."},
+  {q:"What is the correct response when a confirmed incident is identified during the daily log review?",
+   o:["Email the engineering team and wait for a response","Open a SIEM case, assign severity, and page the on-call commander per the IR Plan","Delete the suspicious logs to prevent further analysis","Wait until the next scheduled review"],
+   a:1,
+   exp:"PCI DSS Req. 12.10 — confirmed incidents kick off the documented Incident Response Plan. SIEM case opens, severity is assigned, on-call is paged, evidence is preserved. The IR Plan governs containment, eradication, recovery, and post-incident review."}
+];
+let qIdx=0,qScore=0;
+function renderQ(){
+  if(qIdx>=QUIZ.length){endQuiz();return;}
+  const q=QUIZ[qIdx];
+  document.getElementById('qNum').textContent='QUESTION '+(qIdx+1);
+  document.getElementById('qLabel').textContent='Question '+(qIdx+1)+' of '+QUIZ.length;
+  document.getElementById('qBar').style.width=((qIdx+1)/QUIZ.length*100)+'%';
+  document.getElementById('qScore').textContent='Score: '+qScore;
+  document.getElementById('qText').textContent=q.q;
+  const opts=document.getElementById('qOptions');opts.innerHTML='';
+  q.o.forEach((o,i)=>{
+    opts.innerHTML+=`<div class="opt" id="qo${i}" onclick="answerQ(${i})"><div class="opt-letter">${String.fromCharCode(65+i)}</div><div>${o}</div></div>`;
+  });
+  document.getElementById('qFb').className='feedback';document.getElementById('qFb').innerHTML='';
+  document.getElementById('qNext').style.display='none';
+}
+function answerQ(i){
+  const q=QUIZ[qIdx];
+  document.querySelectorAll('#qOptions .opt').forEach(el=>el.style.pointerEvents='none');
+  document.getElementById('qo'+q.a).classList.add('opt-correct');
+  if(i!==q.a)document.getElementById('qo'+i).classList.add('opt-wrong');
+  else qScore++;
+  document.getElementById('qScore').textContent='Score: '+qScore;
+  const fb=document.getElementById('qFb');
+  fb.className='feedback show '+(i===q.a?'good':'bad');
+  fb.innerHTML=(i===q.a?'<strong>✓ Correct! </strong>':'<strong>Not quite. </strong>')+q.exp;
+  document.getElementById('qNext').style.display='inline-flex';
+  if(qIdx===QUIZ.length-1)document.getElementById('qNext').textContent='Finish →';
+}
+function nextQ(){qIdx++;if(qIdx>=QUIZ.length)endQuiz();else renderQ();}
+function endQuiz(){
+  document.getElementById('quizMain').style.display='none';
+  document.getElementById('quizDone').style.display='block';
+  const pct=Math.round(qScore/QUIZ.length*100);
+  document.getElementById('qFinalScore').textContent=qScore+'/'+QUIZ.length;
+  document.getElementById('qFinalTime').textContent=getTime();
+  document.getElementById('qFinalPct').textContent=pct+'%';
+  if(pct>=90){document.getElementById('qDoneTitle').textContent='Outstanding!';document.getElementById('qDoneSub').textContent='You\'ve got this material cold. Sarah is impressed.';}
+  else if(pct>=70){document.getElementById('qDoneTitle').textContent='Solid work.';document.getElementById('qDoneSub').textContent='You\'re ready for the homework. Re-read anything you missed.';}
+  else{document.getElementById('qDoneTitle').textContent='Good effort.';document.getElementById('qDoneSub').textContent='Worth a re-read of the missions before tackling the homework.';}
+}
+
+// ── ACTIVITY 7a: REQUIREMENT → CONTROL MATCH ──────────────────────────────
+const REQ_MATCH=[
+  {req:'PCI DSS 7.2 — Restrict access by need to know',
+   options:['Default-deny firewall rules at every zone boundary','RBAC matrix with documented roles, justifications, and quarterly reviews','TLS 1.3 on every external listener','12-month log retention with 90 days searchable'],
+   correct:1,
+   exp:'Req. 7.2 is the heart of access control. The Access Control Matrix with documented roles, justifications, and quarterly attestation is the canonical evidence the QSA wants.'},
+  {req:'PCI DSS 8.4.2 — MFA on all CDE access',
+   options:['Phishing-resistant MFA enforced at IdP for every CDE access path','Annual security awareness training','Network segmentation with VLAN tags','SOAR auto-quarantine playbooks'],
+   correct:0,
+   exp:'8.4.2 is the v4.0 expansion that pushed MFA from admin-only to ALL CDE access. The IdP enforcement matrix that covers every CDE access path is what proves it.'},
+  {req:'PCI DSS 8.3.6 — Step-up authentication on sensitive operations',
+   options:['Daily SOC review of failed logins','Fresh MFA challenge issued at the moment of detokenize calls','TLS-bound OAuth tokens','Dual-control key ceremonies'],
+   correct:1,
+   exp:'8.3.6 calls for re-authentication at the moment of sensitive operations. The detok step-up — where the IdP issues a fresh MFA challenge tied to the API call — is the textbook control.'},
+  {req:'PCI DSS 10.2 / 10.4 — Audit logs and daily review',
+   options:['Encryption keys in FIPS 140-2 L3 HSMs','Centralized SIEM with all 7 event categories and the 8-step daily review workflow','Annual penetration testing','Job-title separation between dev and prod'],
+   correct:1,
+   exp:'10.2/10.4 require both the generation of audit events at every relevant source AND the active review of those events. SIEM ingest + 8-step daily review covers both halves.'},
+  {req:'PCI DSS 10.5.1 — Log retention',
+   options:['12 months total retention with 90 days immediately searchable','30 days hot, 60 days cold','7 years for SOX, 12 months for PCI','Whatever the SIEM vendor recommends'],
+   correct:0,
+   exp:'12 months total retention with the most recent 90 days immediately searchable is the explicit Req. 10.5.1 requirement. Forensics frequently spans weeks — the standard reflects that.'},
+  {req:'PCI DSS 10.6 — Time synchronization',
+   options:['All CDE systems synced to authoritative NTP, timestamps in UTC at the source','Quarterly clock-drift surveys','Custom timezone per business unit','GPS clocks on every host'],
+   correct:0,
+   exp:'10.6 mandates synchronized time across in-scope systems. Without it, log correlation breaks. Authoritative NTP + UTC timestamps at the source is the implementation.'},
+  {req:'PCI DSS 12.10 — Incident response',
+   options:['SOAR auto-containment playbooks alone','Documented IR Plan with on-call rotation, severity tiers, evidence preservation, and quarterly drills','Email distribution list for security alerts','SIEM dashboard for the SOC'],
+   correct:1,
+   exp:'12.10 requires a documented and tested IR Plan. SOAR helps execute it but is not a substitute for the documented plan, the rotation, and the drills.'},
+  {req:'PCI DSS 7.2.4 — Periodic access reviews',
+   options:['Quarterly review of all access, monthly review of privileged roles, with documented sign-off','Annual self-attestation by users','SIEM alerts on group changes','Firewall rule reviews every 6 months'],
+   correct:0,
+   exp:'7.2.4 requires periodic review of all access. Quarterly for general roles, monthly for privileged is the standard cadence. The signed-off review log is the evidence.'}
+];
+let reqMatchDone=0;
+function buildReqMatch(){
+  const c=document.getElementById('reqMatchContainer');c.innerHTML='';
+  REQ_MATCH.forEach((m,i)=>{
+    let h=`<div class="match-item" id="reqM${i}"><div class="match-prompt"><strong>${m.req}</strong></div><div class="options">`;
+    m.options.forEach((o,j)=>h+=`<div class="opt" id="reqM${i}o${j}" onclick="checkReqMatch(${i},${j})"><div class="opt-letter">${String.fromCharCode(65+j)}</div><div>${o}</div></div>`);
+    h+=`</div><div class="feedback" id="reqMfb${i}"></div></div>`;
+    c.innerHTML+=h;
+  });
+}
+function checkReqMatch(i,j){
+  const item=REQ_MATCH[i];
+  document.querySelectorAll(`#reqM${i} .opt`).forEach(el=>el.style.pointerEvents='none');
+  document.getElementById(`reqM${i}o${item.correct}`).classList.add('opt-correct');
+  if(j!==item.correct)document.getElementById(`reqM${i}o${j}`).classList.add('opt-wrong');
+  const fb=document.getElementById('reqMfb'+i);
+  fb.className='feedback show '+(j===item.correct?'good':'bad');
+  fb.innerHTML=(j===item.correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  reqMatchDone++;
+  if(reqMatchDone===REQ_MATCH.length){
+    document.getElementById('reqMatchFb').className='feedback show good';
+    document.getElementById('reqMatchFb').innerHTML='<strong>✓ Mappings locked in.</strong> Now flip it around — given a piece of evidence, which requirement does it prove?';
+    document.getElementById('req7b').style.display='block';buildEvidenceMatch();
+  }
+}
+
+// ── ACTIVITY 7b: EVIDENCE → REQUIREMENT ──────────────────────────────────
+const EVIDENCE_MATCH=[
+  {ev:'A signed-off Access Control Matrix workbook with role × system × permission × justification, plus the most recent quarterly review attestation by every role owner.',
+   options:['PCI 8.4.2','PCI 7.2 / 7.2.4','PCI 10.6','PCI 12.10'],
+   correct:1,
+   exp:'Access Control Matrix with quarterly review = Req. 7.2 (restrict access by need to know) plus 7.2.4 (periodic review). The QSA sign-off lives on the review attestation tab.'},
+  {ev:'IdP logs showing a fresh MFA challenge issued and passed by a named analyst at the exact moment they triggered a detokenize:read API call.',
+   options:['PCI 8.3.6','PCI 10.2','PCI 11.4.5','PCI 3.6'],
+   correct:0,
+   exp:'Step-up MFA on sensitive operations is Req. 8.3.6. The IdP challenge linked to the detok call is exactly the evidence chain the QSA wants to see.'},
+  {ev:'A SIEM dashboard export showing every CDE host reporting in the last hour, plus a clock-drift report under one second across all sources, all timestamped in UTC.',
+   options:['PCI 7.2','PCI 10.5.1','PCI 10.6','PCI 8.4.2'],
+   correct:2,
+   exp:'Time synchronization across in-scope systems is Req. 10.6. The dashboard plus drift report shows the control is implemented AND being verified.'},
+  {ev:'A 90-day folder of daily-review logs, each signed by the SOC analyst on shift, with each of the 8 review steps checked off and any escalations linked to incident cases.',
+   options:['PCI 12.10','PCI 10.4','PCI 10.5.1','PCI 8.3.6'],
+   correct:1,
+   exp:'Daily log review is Req. 10.4. The 90-day folder of signed reviews with the 8-step workflow checked off is the standard QSA evidence package for it.'},
+  {ev:'An IR runbook export showing automated quarantine of a partner client cert plus the on-call page, triggered by a SIEM token-misuse anomaly, with a post-incident review attached.',
+   options:['PCI 12.10','PCI 7.2','PCI 8.4.2','PCI 10.5.1'],
+   correct:0,
+   exp:'IR runbook + actual incident artifact + post-incident review = PCI 12.10 evidence. Shows the IR Plan is documented AND tested in production.'}
+];
+let evidenceDone=0;
+function buildEvidenceMatch(){
+  const c=document.getElementById('evidenceContainer');c.innerHTML='';
+  EVIDENCE_MATCH.forEach((e,i)=>{
+    let h=`<div class="match-item" id="evM${i}"><div class="match-prompt">${e.ev}</div><div class="options">`;
+    e.options.forEach((o,j)=>h+=`<div class="opt" id="evM${i}o${j}" onclick="checkEvidence(${i},${j})"><div class="opt-letter">${String.fromCharCode(65+j)}</div><div>${o}</div></div>`);
+    h+=`</div><div class="feedback" id="evMfb${i}"></div></div>`;
+    c.innerHTML+=h;
+  });
+}
+function checkEvidence(i,j){
+  const item=EVIDENCE_MATCH[i];
+  document.querySelectorAll(`#evM${i} .opt`).forEach(el=>el.style.pointerEvents='none');
+  document.getElementById(`evM${i}o${item.correct}`).classList.add('opt-correct');
+  if(j!==item.correct)document.getElementById(`evM${i}o${j}`).classList.add('opt-wrong');
+  const fb=document.getElementById('evMfb'+i);
+  fb.className='feedback show '+(j===item.correct?'good':'bad');
+  fb.innerHTML=(j===item.correct?'<strong>✓ Correct!</strong> ':'<strong>Not quite. </strong>')+item.exp;
+  evidenceDone++;
+  if(evidenceDone===EVIDENCE_MATCH.length){
+    document.getElementById('evidenceFb').className='feedback show good';
+    document.getElementById('evidenceFb').innerHTML='<strong>✓ You can read the audit from both directions now.</strong> Given a requirement you can name the control; given a piece of evidence you can name the requirement. That\'s exactly what the QSA wants to see.';
+    document.getElementById('s7next').style.display='inline-flex';
+  }
+}
+
+// ── SKIP BUTTONS (dev/review aid) ─────────────────────────────────────────
+function addSkipButtons(){
+  const targets=[
+    {scr:'screen1',to:2},{scr:'screen2',to:3},{scr:'screen3',to:4},
+    {scr:'screen4',to:5},{scr:'screen5',to:6},{scr:'screen6',to:7},{scr:'screen7',to:8}
+  ];
+  targets.forEach(t=>{
+    const s=document.getElementById(t.scr);if(!s)return;
+    const b=document.createElement('button');
+    b.className='btn btn-ghost';b.style.cssText='position:absolute;top:14px;right:18px;font-size:11px;padding:6px 12px;opacity:.55;';
+    b.textContent='Skip →';b.onclick=()=>goScreen(t.to);
+    s.querySelector('.mission-card').appendChild(b);
+  });
+}
+
+// ── RESTART ───────────────────────────────────────────────────────────────
+function restartAll(){
+  // Cleanest, most reliable reset: reload the page.
+  location.reload();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  buildGlossary();
+  buildArchAccordion();
+  buildPrinc();
+  buildRoles();
+  buildMfaPick();
+  buildEvent();
+  buildRedflag();
+  buildReqMatch();
+  renderQ();
+  addSkipButtons();
+  goScreen(0);
+});
+</script>
+</body>
+</html>
